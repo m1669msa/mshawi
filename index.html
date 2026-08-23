@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141110">
+<title>مشاوي — دليل وحاسبة الشوي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --bg:#141110; --bg2:#1c1817; --card:#221d1b; --card2:#2b2523;
+  --line:#3a312e; --line2:#4a3f3b;
+  --txt:#f5ece7; --dim:#b3a49d; --dim2:#7d6f69;
+  --fire:#ff7a18; --fire2:#ff4d00; --ember:#ffb020; --coal:#8a7d76;
+  --ok:#3fc46b; --warn:#ffc043; --bad:#ff5a5a;
+  --r:18px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1200px 600px at 50% -200px, #3a1c08 0%, transparent 60%),
+    var(--bg);
+  color:var(--txt);
+  font-family:"Cairo","Tajawal","Noto Kufi Arabic",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  min-height:100dvh; overscroll-behavior-y:none;
+}
+button,input,select{font-family:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px calc(96px + var(--safe-b))}
+
+/* ===== Header ===== */
+header{
+  position:sticky; top:0; z-index:40;
+  background:linear-gradient(180deg, rgba(20,17,16,.97) 70%, rgba(20,17,16,0));
+  backdrop-filter:blur(10px);
+  padding:14px 14px 10px;
+}
+.hrow{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:24px;letter-spacing:-.5px}
+.logo .fl{
+  font-size:26px;
+  filter:drop-shadow(0 0 10px rgba(255,122,24,.65));
+  animation:flick 2.2s ease-in-out infinite;
+}
+@keyframes flick{0%,100%{transform:scale(1) rotate(-2deg);opacity:1}50%{transform:scale(1.13) rotate(3deg);opacity:.85}}
+.logo b{background:linear-gradient(90deg,var(--ember),var(--fire2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{font-size:11px;color:var(--dim2);margin-top:-2px}
+.hbtn{
+  margin-inline-start:auto;display:flex;gap:8px
+}
+.icb{
+  width:40px;height:40px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--txt);font-size:17px;display:grid;place-items:center;cursor:pointer
+}
+.icb.off{color:var(--dim2)}
+
+/* ===== Tabs ===== */
+nav.tabs{
+  position:fixed;bottom:0;left:0;right:0;z-index:50;
+  background:rgba(24,20,19,.94); backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);
+  padding:8px 10px calc(8px + var(--safe-b));
+}
+.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tab{
+  background:none;border:0;color:var(--dim2);padding:7px 2px;border-radius:14px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;cursor:pointer
+}
+.tab i{font-style:normal;font-size:20px;line-height:1}
+.tab.on{color:var(--fire);background:rgba(255,122,24,.11)}
+
+/* ===== generic ===== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card+.card{margin-top:12px}
+h2.sec{font-size:15px;margin:20px 0 10px;color:var(--dim);font-weight:800;display:flex;align-items:center;gap:8px}
+h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
+.muted{color:var(--dim);font-size:13px;line-height:1.75}
+.hide{display:none !important}
+
+/* ===== search + chips ===== */
+.search{position:relative;margin-top:6px}
+.search input{
+  width:100%;padding:13px 42px 13px 14px;border-radius:14px;border:1px solid var(--line);
+  background:var(--card);color:var(--txt);font-size:15px;outline:none
+}
+.search input:focus{border-color:var(--fire)}
+.search span{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:var(--dim2)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  white-space:nowrap;padding:9px 15px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);color:var(--dim);font-size:13px;font-weight:700;cursor:pointer
+}
+.chip.on{background:linear-gradient(135deg,var(--fire),var(--fire2));color:#fff;border-color:transparent}
+
+/* ===== item grid ===== */
+.pickgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.pk{
+  display:flex;align-items:center;gap:7px;text-align:start;
+  padding:10px 11px;border-radius:13px;border:1px solid var(--line);
+  background:var(--card);color:var(--dim);font-size:12.5px;font-weight:700;
+  line-height:1.35;cursor:pointer;min-height:46px
+}
+.pk span{font-size:16px;flex:none}
+.pk.on{background:linear-gradient(135deg,var(--fire),var(--fire2));color:#fff;border-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.item{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:13px;cursor:pointer;text-align:start;position:relative;overflow:hidden;
+  transition:transform .12s, border-color .12s
+}
+.item:active{transform:scale(.975)}
+.item .em{font-size:30px;line-height:1}
+.item h3{margin:8px 0 3px;font-size:15px;font-weight:800}
+.item p{margin:0;font-size:11.5px;color:var(--dim2)}
+.item .bar{position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--fire)}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;
+  padding:3px 8px;border-radius:999px;margin-top:8px
+}
+.b-hi{background:rgba(255,77,0,.16);color:#ff8a4c}
+.b-md{background:rgba(255,176,32,.16);color:var(--ember)}
+.b-lo{background:rgba(63,196,107,.14);color:var(--ok)}
+
+/* ===== detail ===== */
+.hero{
+  background:linear-gradient(150deg,#33200f,#221d1b);
+  border:1px solid var(--line);border-radius:22px;padding:18px;position:relative;overflow:hidden
+}
+.hero::after{content:"";position:absolute;inset-inline-end:-30px;top:-30px;width:150px;height:150px;background:radial-gradient(circle,rgba(255,122,24,.22),transparent 70%)}
+.hero .em{font-size:44px}
+.hero h1{margin:6px 0 4px;font-size:24px;font-weight:800}
+.hero p{margin:0;color:var(--dim);font-size:13.5px;line-height:1.7}
+.back{
+  background:var(--card);border:1px solid var(--line);color:var(--txt);
+  padding:9px 14px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:12px
+}
+.kv{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:12px}
+.kv div{background:var(--card2);border-radius:13px;padding:11px 12px}
+.kv b{display:block;font-size:17px;font-weight:800;margin-bottom:2px}
+.kv small{color:var(--dim2);font-size:11px}
+
+/* stepper / inputs */
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0}
+.row+.row{border-top:1px solid var(--line)}
+.row label{font-size:14px;font-weight:700}
+.row label small{display:block;color:var(--dim2);font-weight:500;font-size:11px;margin-top:2px}
+.step{display:flex;align-items:center;gap:4px;background:var(--card2);border-radius:12px;padding:4px}
+.step button{
+  width:34px;height:34px;border-radius:9px;border:0;background:var(--card);color:var(--fire);
+  font-size:19px;font-weight:800;cursor:pointer;line-height:1
+}
+.step button:active{background:var(--fire);color:#fff}
+.step input{
+  width:58px;text-align:center;background:none;border:0;color:var(--txt);font-size:16px;font-weight:800;outline:none
+}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:4px;gap:3px}
+.seg button{
+  border:0;background:none;color:var(--dim);padding:8px 11px;border-radius:9px;font-size:12.5px;font-weight:700;cursor:pointer
+}
+.seg button.on{background:var(--fire);color:#fff}
+
+/* results */
+.res{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:4px}
+.res .box{
+  background:linear-gradient(160deg,var(--card2),var(--card));
+  border:1px solid var(--line);border-radius:16px;padding:13px;text-align:center
+}
+.res .box.full{grid-column:1/-1}
+.res .box .ico{font-size:20px}
+.res .box b{display:block;font-size:22px;font-weight:800;margin:4px 0 1px}
+.res .box b .u{font-size:12px;color:var(--dim);font-weight:700}
+.res .box small{color:var(--dim2);font-size:11.5px}
+.coalbar{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin-top:10px}
+.coalbar i{display:block;height:100%;background:linear-gradient(90deg,var(--ember),var(--fire2))}
+
+.big{
+  width:100%;padding:16px;border:0;border-radius:16px;cursor:pointer;
+  background:linear-gradient(135deg,var(--fire),var(--fire2));color:#fff;
+  font-size:17px;font-weight:800;margin-top:14px;
+  box-shadow:0 8px 24px rgba(255,77,0,.28)
+}
+.big:active{transform:scale(.985)}
+.big.ghost{background:var(--card);color:var(--txt);border:1px solid var(--line);box-shadow:none}
+.big.red{background:linear-gradient(135deg,#e13b3b,#a81f1f);box-shadow:none}
+
+ul.tips{margin:8px 0 0;padding-inline-start:20px;color:var(--dim);font-size:13.5px;line-height:2}
+ul.tips li::marker{color:var(--fire)}
+
+/* ===== TIMER ===== */
+#scr-timer{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;display:none}
+#scr-timer.show{display:block}
+#scr-timer.flip{animation:alarmbg 0.8s ease-in-out infinite}
+@keyframes alarmbg{0%,100%{background:var(--bg)}50%{background:#3a1405}}
+.tw{max-width:520px;margin:0 auto;padding:16px 16px calc(24px + var(--safe-b));min-height:100dvh;display:flex;flex-direction:column}
+.thead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.thead h2{font-size:17px;margin:0;font-weight:800}
+.thead small{display:block;color:var(--dim2);font-size:11.5px;font-weight:600}
+
+.dial{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:8px auto 4px}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial .track{fill:none;stroke:var(--card2);stroke-width:13}
+.dial .prog{fill:none;stroke:url(#g1);stroke-width:13;stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.dial .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.dial .phase{font-size:12px;font-weight:800;color:var(--fire);letter-spacing:.5px}
+.dial .time{font-size:52px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-2px;line-height:1}
+.dial .sub{font-size:12px;color:var(--dim2)}
+.dial.alarm .time{color:var(--ember);animation:pulse .6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+
+.action{
+  margin:6px auto 0;text-align:center;font-size:15px;font-weight:800;color:var(--ember);
+  min-height:24px
+}
+.tctl{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:9px;margin-top:14px;align-items:center}
+.tctl button{
+  padding:14px 6px;border-radius:15px;border:1px solid var(--line);background:var(--card);
+  color:var(--txt);font-size:14px;font-weight:800;cursor:pointer
+}
+.tctl .main{
+  border:0;background:linear-gradient(135deg,var(--fire),var(--fire2));color:#fff;font-size:16px;
+  padding:17px 6px;box-shadow:0 6px 20px rgba(255,77,0,.25)
+}
+.tctl .main.flipnow{background:linear-gradient(135deg,#ffd23f,#ff8a00);color:#3a1a00;animation:glow 1s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 6px 20px rgba(255,180,0,.3)}50%{box-shadow:0 6px 34px rgba(255,180,0,.75)}}
+
+.steps{margin-top:16px;display:flex;flex-direction:column;gap:7px}
+.st{
+  display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:14px;
+  background:var(--card);border:1px solid var(--line);opacity:.55
+}
+.st .n{
+  width:28px;height:28px;border-radius:9px;background:var(--card2);color:var(--dim);
+  display:grid;place-items:center;font-size:12.5px;font-weight:800;flex:none
+}
+.st .tx{flex:1;font-size:13.5px;font-weight:700}
+.st .tx small{display:block;color:var(--dim2);font-weight:500;font-size:11px;margin-top:1px}
+.st .dur{font-size:12px;color:var(--dim2);font-variant-numeric:tabular-nums}
+.st.done{opacity:.45}
+.st.done .n{background:rgba(63,196,107,.16);color:var(--ok)}
+.st.now{opacity:1;border-color:var(--fire);background:rgba(255,122,24,.08)}
+.st.now .n{background:var(--fire);color:#fff}
+
+.doneScreen{text-align:center;padding:26px 10px}
+.doneScreen .em{font-size:64px}
+.doneScreen h2{font-size:26px;margin:10px 0 6px}
+.doneScreen p{color:var(--dim);font-size:14px;margin:0 0 4px}
+
+/* guide */
+.acc{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.acc+.acc{margin-top:10px}
+.acc summary{padding:14px;font-weight:800;font-size:14.5px;cursor:pointer;list-style:none;display:flex;align-items:center;gap:9px}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary::after{content:"▾";margin-inline-start:auto;color:var(--dim2);transition:.2s}
+.acc[open] summary::after{transform:rotate(180deg)}
+.acc .body{padding:0 14px 14px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+table th,table td{padding:8px 6px;text-align:start;border-bottom:1px solid var(--line)}
+table th{color:var(--dim2);font-size:11px;font-weight:700}
+table td b{color:var(--ember)}
+.toast{
+  position:fixed;bottom:calc(90px + var(--safe-b));left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--card2);border:1px solid var(--line2);color:var(--txt);padding:11px 18px;border-radius:14px;
+  font-size:13px;font-weight:700;z-index:99;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <div>
+      <div class="logo"><span class="fl">🔥</span><b>مشاوي</b></div>
+      <div class="tag">دليلك الكامل للشوي على الفحم</div>
+    </div>
+    <div class="hbtn">
+      <button class="icb" id="btnSound" title="الصوت">🔔</button>
+      <button class="icb" id="btnVib" title="الاهتزاز">📳</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ HOME ============ -->
+  <section id="scr-home">
+    <div class="search">
+      <span>🔍</span>
+      <input id="q" type="search" placeholder="دوّر على نوع اللحمة… (كباب، طاووق، سمك)">
+    </div>
+    <div class="chips" id="cats"></div>
+    <div class="grid" id="items"></div>
+    <p class="muted" id="empty" style="text-align:center;padding:30px 0;display:none">ما في نتيجة… جرّب كلمة تانية</p>
+  </section>
+
+  <!-- ============ DETAIL ============ -->
+  <section id="scr-detail" class="hide"></section>
+
+  <!-- ============ CALC ============ -->
+  <section id="scr-calc" class="hide"></section>
+
+  <!-- ============ GUIDE ============ -->
+  <section id="scr-guide" class="hide"></section>
+
+</div>
+
+<!-- ============ TIMER ============ -->
+<div id="scr-timer"><div class="tw" id="timerBody"></div></div>
+
+<nav class="tabs">
+  <div class="in">
+    <button class="tab on" data-scr="home"><i>🍢</i>الأنواع</button>
+    <button class="tab" data-scr="calc"><i>🧮</i>الحاسبة</button>
+    <button class="tab" data-scr="guide"><i>📖</i>الدليل</button>
+    <button class="tab" data-scr="timer"><i>⏱️</i>التايمر</button>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==========================================================
+   قاعدة بيانات الشوي
+   min   = مجموع دقائق الشوي
+   flip  = كل كم دقيقة نقلب
+   coalF = كغ فحم لكل كغ لحمة
+========================================================== */
+const CATS = [
+  {id:'all',   n:'الكل',        em:'🔥'},
+  {id:'meat',  n:'لحم',         em:'🥩'},
+  {id:'chick', n:'دجاج',        em:'🍗'},
+  {id:'fish',  n:'سمك وبحريات', em:'🐟'},
+  {id:'veg',   n:'خضار ومقبلات',em:'🍅'}
+];
+
+const HEAT = {
+  high:{n:'نار قوية',  em:'🔥🔥🔥', cls:'b-hi', d:'جمر متوهج أحمر — الشبك على بعد 8–10 سم', f:1.0},
+  med :{n:'نار متوسطة',em:'🔥🔥',   cls:'b-md', d:'جمر مغطى برماد رمادي — الشبك على بعد 12–15 سم', f:0.8},
+  low :{n:'نار هادية', em:'🔥',     cls:'b-lo', d:'جمر خفيف أو غير مباشر (الفحم على الجوانب)', f:0.62}
+};
+
+const DB = [
+/* ============== لحم ============== */
+{id:'kabab', cat:'meat', em:'🍢', name:'كباب لحم (أصابع)',
+ desc:'لحم مفروم مع بقدونس وبصل على السيخ. أشهر مشاوي البيت.',
+ heat:'high', min:12, flip:3, rest:2, temp:71, perPerson:250, piece:90, pieceName:'سيخ', coalF:1.0, marinate:1,
+ prep:['افرم اللحم مع 20% دهن (ليّة أو دهن غنم) — بدون دهن بينشف',
+       'بصل مفروم ناعم ومعصور من مايتو + بقدونس + بهار سبع بهارات + ملح',
+       'اعجن اللحمة بإيدك 5 دقايق لتصير متماسكة، وبرّدها بالثلاجة ساعة قبل التسييخ',
+       'بلّل إيدك بمي وشكّل اللحمة على السيخ العريض بضغط خفيف'],
+ notes:['حطّ الأسياخ فوق أقوى جمر — القشرة الخارجية بتمسك اللحمة',
+        'أول قلبة بعد 3 دقايق بالضبط، إذا قلبتها بدري بتوقع اللحمة عن السيخ',
+        'ما تدهنها بالزيت — الدهن الداخلي بيكفي',
+        'جاهز لما يطلع منها ماء صافي مش أحمر']},
+
+{id:'shish', cat:'meat', em:'🥩', name:'شيش كباب (مكعبات لحم)',
+ desc:'مكعبات لحم غنم أو عجل متبّلة على السيخ مع بندورة وفليفلة.',
+ heat:'high', min:12, flip:3, rest:3, temp:63, perPerson:250, piece:130, pieceName:'سيخ', coalF:0.95, marinate:4,
+ prep:['قصّ اللحم مكعبات 3×3 سم من الفخذ أو الريش',
+       'تتبيلة: زيت زيتون + بصل مبشور + دبس رمان + كمون + فلفل أسود + ملح (الملح بآخر ساعة)',
+       'تتبيل من 4 ساعات لليلة كاملة بالثلاجة',
+       'وزّع المكعبات على السيخ مع فراغ بسيط بيناتهن حتى تستوي من كل الجهات'],
+ notes:['خلّي البندورة والفليفلة على سيخ منفصل — وقت نضجهن مختلف',
+        'اذا اللحمة غنم خفّف الوقت دقيقتين، الغنم بينضج أسرع',
+        'ريّح اللحمة 3 دقايق قبل ما تاكل حتى ترجع العصارة']},
+
+{id:'steak', cat:'meat', em:'🥩', name:'ستيك / شريحة لحم (2.5 سم)',
+ desc:'شريحة لحم سميكة — انتيركوت أو ريب آي.',
+ heat:'high', min:9, flip:2, rest:5, temp:57, perPerson:300, piece:300, pieceName:'شريحة', coalF:0.9, marinate:0,
+ prep:['طلّع اللحمة من الثلاجة 40 دقيقة قبل الشوي حتى توصل لحرارة الغرفة',
+       'نشّفها كويس بمنشفة ورق — الرطوبة بتمنع التحمير',
+       'ملح خشن + فلفل أسود مطحون طازة + رشة زيت — بس! بدون تتبيلات معقّدة'],
+ notes:['9 دقايق = ميديوم (63°). للـ ميديوم رير خلّيها 7 دقايق',
+        'اقلبها كل دقيقتين — القلب المتكرر بيعطي طبخ متساوي وقشرة أحسن',
+        'الراحة 5 دقايق ضرورية — اذا قصّيتها فوراً كل العصارة بتروح',
+        '⚠️ ما تضغط اللحمة بالملقط أبداً']},
+
+{id:'ribs-lamb', cat:'meat', em:'🍖', name:'ريش غنم (كستليتة)',
+ desc:'ضلوع غنم رقيقة — أسرع لحمة بتنشوي وأطيبها.',
+ heat:'high', min:10, flip:2.5, rest:3, temp:60, perPerson:350, piece:70, pieceName:'ريشة', coalF:1.0, marinate:2,
+ prep:['قصّ الشحم الزايد بس خلّي طبقة رفيعة — هي مصدر الطعم',
+       'تتبيلة: زيت زيتون + ثوم مهروس + زعتر أخضر أو روزماري + فلفل أسود',
+       'ملح قبل الشوي بـ 20 دقيقة'],
+ notes:['⚠️ الشحم بينقّط وبيولّع نار — جهّز زاوية بدون فحم لتنقل عليها الريش',
+        'رشّة ملح وليمون على النار مباشرة بآخر دقيقة',
+        'الغنم أطيب ميديوم — ما تجفّفه']},
+
+{id:'burger', cat:'meat', em:'🍔', name:'برغر لحم (قرص 2 سم)',
+ desc:'أقراص لحم مفروم — لازم تنشوي كاملة مش نص استواء.',
+ heat:'high', min:8, flip:2, rest:2, temp:71, perPerson:220, piece:150, pieceName:'قرص', coalF:0.85, marinate:0,
+ prep:['لحم مفروم 80% لحم / 20% دهن',
+       'شكّل الأقراص بدون عجن كتير، واعمل حفرة بالنص بالإصبع حتى ما ينفخ',
+       'ملح وفلفل على الوجه الخارجي بس، وقت الشوي'],
+ notes:['⚠️ اللحم المفروم لازم يوصل 71° من جوّا — مافي ميديوم رير بالبرغر',
+        'ما تكبس القرص بالملقط — بتطلّع كل العصارة',
+        'الجبنة بآخر دقيقة وغطّيها بصحن معدن حتى تدوب']},
+
+{id:'shawarma', cat:'meat', em:'🌯', name:'شقف لحم مسحّبة (شاورما بيتي)',
+ desc:'شرائح لحم رقيقة متبّلة على السيخ العريض.',
+ heat:'med', min:14, flip:3.5, rest:2, temp:70, perPerson:250, piece:120, pieceName:'سيخ', coalF:0.85, marinate:6,
+ prep:['شرائح رقيقة 3–5 مم من فخذ العجل',
+       'تتبيلة: خل + زيت + بهار شاورما + هيل + قرفة + ثوم + لبن زبادي',
+       'تتبيل 6 ساعات على الأقل — الخل واللبن بيطرّوا اللحمة'],
+ notes:['اضغط الشرائح فوق بعض على السيخ حتى تصير كتلة وحدة',
+        'نار متوسطة — النار القوية بتحرق البرّا وبتخلّي الجوّا ني']},
+
+{id:'sausage', cat:'meat', em:'🌭', name:'سجق / مقانق',
+ desc:'نقانق بلدية أو سجق شرقي.',
+ heat:'med', min:14, flip:3.5, rest:1, temp:74, perPerson:200, piece:60, pieceName:'إصبع', coalF:0.8, marinate:0,
+ prep:['خرّم السجق بشوكة من مكانين حتى ما ينفجر',
+       'اذا مجمّد ذوّبه كامل بالثلاجة قبل'],
+ notes:['⚠️ نار قوية = القشرة بتنفجر والدهن بيولّع — خلّيها متوسطة',
+        'اقلبه بلطف بالملقط مش بالشوكة']},
+
+/* ============== دجاج ============== */
+{id:'taouk', cat:'chick', em:'🍢', name:'شيش طاووق',
+ desc:'مكعبات صدر دجاج بتتبيلة اللبن والليمون — نجم المشاوي.',
+ heat:'med', min:14, flip:3.5, rest:2, temp:74, perPerson:300, piece:120, pieceName:'سيخ', coalF:0.8, marinate:6,
+ prep:['مكعبات صدر 3 سم متساوية بالحجم',
+       'تتبيلة: لبن زبادي + ثوم مهروس + عصير ليمون + معجون بندورة + بابريكا + زيت + ملح',
+       'التتبيل 6 ساعات لليلة — اللبن بيطرّي الصدر وبيمنعه ينشف',
+       'شيل التتبيلة الزايدة عن المكعبات قبل الشوي حتى ما تحترق'],
+ notes:['نار متوسطة إجبارية — الدجاج بدّو وقت يستوي من جوّا',
+        'صدر الدجاج بينشف بسرعة: بمجرد ما يوصل 74° نزّله',
+        'ادهنه بالزبدة والثوم بآخر قلبة',
+        '⚠️ ما في ميديوم بالدجاج — لازم يستوي كامل']},
+
+{id:'chick-thigh', cat:'chick', em:'🍗', name:'أفخاذ دجاج بالعظم',
+ desc:'أطيب وأطرى قطعة بالدجاجة، وبتسامح بالأخطاء.',
+ heat:'low', min:30, flip:5, rest:4, temp:78, perPerson:400, piece:200, pieceName:'فخذ', coalF:0.75, marinate:4,
+ prep:['خرّم الجلد بسكين خفيف حتى يطلع الدهن ويصير مقرمش',
+       'تتبيلة: ثوم + ليمون + بابريكا مدخّنة + كمون + زيت زيتون + ملح',
+       'تتبيل 4 ساعات على الأقل'],
+ notes:['ابدأ والجلد لتحت على نار هادية — الدهن بيسيح ببطء',
+        'اذا ولّعت نار من الدهن، انقل القطعة على الجهة الباردة وغطّي',
+        'الفخذ بيحب حرارة أعلى (78°) بيصير أطرى من 74',
+        'آخر 3 دقايق: نار قوية والجلد لتحت للقرمشة']},
+
+{id:'chick-breast', cat:'chick', em:'🍗', name:'صدر دجاج كامل (مفلطح)',
+ desc:'صدر دجاج مفتوح بالطول — بينشوي متساوي.',
+ heat:'med', min:16, flip:4, rest:3, temp:74, perPerson:300, piece:200, pieceName:'صدر', coalF:0.75, marinate:3,
+ prep:['اقطع الصدر بالنص بالطول أو دقّه ليصير سماكة متساوية 1.5 سم',
+       'محلول ملح (براين): 4 كوب مي + 3 ملاعق ملح لمدة ساعة = صدر مستحيل ينشف',
+       'نشّفه وتبّله بالزيت والبهار'],
+ notes:['السماكة المتساوية = مفتاح النجاح',
+        'اقلبه كل 4 دقايق بالضبط',
+        'استعمل ميزان حرارة اذا متوفر — 74° وبس']},
+
+{id:'wings', cat:'chick', em:'🍗', name:'أجنحة دجاج (جوانح)',
+ desc:'مقرمشة من برّا، طرية من جوّا.',
+ heat:'med', min:20, flip:4, rest:2, temp:75, perPerson:400, piece:55, pieceName:'جناح', coalF:0.75, marinate:3,
+ prep:['نشّف الأجنحة كويس + رشّة بيكنغ باودر (نص ملعقة صغيرة لكل كيلو) = قرمشة مضاعفة',
+       'تتبيلة جافة: بابريكا + ثوم بودرة + فلفل + ملح',
+       'حطّها بالثلاجة مكشوفة ساعتين حتى ينشف الجلد'],
+ notes:['نار متوسطة — النار القوية بتحرق الجلد قبل ما تستوي',
+        'اذا بدّك صوص، دهّنها بآخر 3 دقايق بس (السكر بيحترق)']},
+
+{id:'chick-whole', cat:'chick', em:'🐔', name:'فروج كامل مفتوح',
+ desc:'دجاجة كاملة مفتوحة من الظهر — شوي غير مباشر.',
+ heat:'low', min:55, flip:18, rest:8, temp:78, perPerson:450, piece:1200, pieceName:'فروج', coalF:0.7, marinate:8,
+ prep:['اقصّ عمود الظهر بمقص وافتح الدجاجة (سباتشكوك) واكبسها لتصير مسطّحة',
+       'تتبيلة تحت الجلد مش فوقه بس: زبدة + ثوم + ليمون + بهارات',
+       'تتبيل ليلة كاملة'],
+ notes:['🔴 شوي غير مباشر: حطّ الفحم على جهتين والدجاجة بالنص، وغطّي',
+        'الوقت طويل — جهّز فحم إضافي وزيدو بعد 30 دقيقة',
+        'قيس الحرارة بأتخن مكان بالفخذ بدون ما تلمس العظم',
+        'راحة 8 دقايق قبل التقطيع']},
+
+{id:'chick-cubes', cat:'chick', em:'🍢', name:'شقف دجاج بالعظم (مسحّب)',
+ desc:'قطع دجاج مشكّلة على السيخ أو مباشرة على الشبك.',
+ heat:'med', min:22, flip:4.5, rest:3, temp:76, perPerson:400, piece:150, pieceName:'قطعة', coalF:0.78, marinate:5,
+ prep:['قطّع الدجاجة 8 قطع متقاربة بالحجم',
+       'تتبيلة ثوم وليمون وزيت وبهارات، 5 ساعات'],
+ notes:['ابدأ بالقطع الكبيرة (الفخاذ) قبل الصغيرة (الأجنحة) بـ 6 دقايق',
+        'رتّب القطع الرقيقة على أطراف الشواية']},
+
+/* ============== سمك ============== */
+{id:'fish-whole', cat:'fish', em:'🐟', name:'سمك كامل (سلطان إبراهيم/دنيس)',
+ desc:'سمكة كاملة منظّفة 400–600 غ.',
+ heat:'med', min:16, flip:8, rest:2, temp:63, perPerson:450, piece:500, pieceName:'سمكة', coalF:0.7, marinate:0.5,
+ prep:['نظّف السمكة واعمل 3 شرطات مايلة على كل جهة حتى تستوي من جوّا',
+       'احشيها ليمون + بقدونس + ثوم',
+       'ادهنها زيت من برّا وملّحها — الملح والزيت بيمنعوا الالتصاق',
+       'التتبيل نص ساعة بس! الحامض بيطبخ السمك'],
+ notes:['🔴 الشبك لازم يكون نظيف وساخن ومدهون زيت — وإلا بيلزق ويتفتّت',
+        'قلبة وحدة بس بالنص! كل ما قلّبت أكتر كل ما تفتّتت',
+        'استعمل قفص شوي السمك اذا متوفر — بيسهّل القلب كتير',
+        'جاهزة لما العين تصير بيضا واللحم ينفصل عن الشوكة']},
+
+{id:'fish-fillet', cat:'fish', em:'🐠', name:'فيليه سمك',
+ desc:'شرائح سمك بدون عظم — سلمون، هامور، دنيس.',
+ heat:'med', min:10, flip:5, rest:1, temp:60, perPerson:300, piece:180, pieceName:'شريحة', coalF:0.65, marinate:0.3,
+ prep:['خلّي الجلد اذا في — بيحمي اللحم من التفتّت',
+       'زيت + ملح + فلفل + ليمون (الليمون بعد الشوي)',
+       'نشّفه كويس قبل ما تحطّه'],
+ notes:['ابدأ والجلد لتحت وخلّيه 6 دقايق، وقلبة وحدة بس لـ4 دقايق',
+        'اذا الفيليه رقيق (أقل من 2 سم) ما تقلبه أبداً — اشويه من جهة الجلد وغطّي']},
+
+{id:'shrimp', cat:'fish', em:'🍤', name:'روبيان / جمبري',
+ desc:'أسرع شي بتشويه — دقايق معدودة.',
+ heat:'high', min:6, flip:3, rest:0, temp:0, perPerson:250, piece:25, pieceName:'حبة', coalF:0.6, marinate:0.5,
+ prep:['نظّف الخيط الأسود من الظهر',
+       'تتبيلة: زيت + ثوم + ليمون + بابريكا + بقدونس — نص ساعة بالكتير',
+       'سيّخهن على سيخين متوازيين حتى ما يلفّوا وقت القلب'],
+ notes:['⚠️ 6 دقايق وبس! الروبيان الزايد شوي بيصير قاسي متل المطاط',
+        'جاهز لما يصير لونه برتقالي وشكله حرف C (اذا صار O يعني زاد عليه)']},
+
+{id:'calamari', cat:'fish', em:'🦑', name:'كاليماري / حبار',
+ desc:'حلقات أو أجسام حبار كاملة.',
+ heat:'high', min:5, flip:2.5, rest:0, temp:0, perPerson:250, piece:60, pieceName:'حبة', coalF:0.6, marinate:0.5,
+ prep:['نظّفه ونشّفه كويس',
+       'زيت + ثوم + ليمون + فلفل حار، 20 دقيقة'],
+ notes:['⚠️ إما 3 دقايق أو 40 دقيقة — ما في نص. الوقت المتوسط بيخلّيه مطاط',
+        'نار قوية جداً وسريعة']},
+
+{id:'salmon-steak', cat:'fish', em:'🍣', name:'ستيك سلمون / تونا',
+ desc:'شرائح سميكة من السمك الدهني.',
+ heat:'med', min:9, flip:4.5, rest:2, temp:55, perPerson:280, piece:200, pieceName:'شريحة', coalF:0.68, marinate:0.5,
+ prep:['شريحة سماكة 2.5 سم',
+       'زيت زيتون + ملح خشن + فلفل + شبت أو زعتر'],
+ notes:['السلمون أطيب لما يكون النص وردي شوي (55°) — ما تجفّفه',
+        'التونا بتنأكل نص ني: دقيقة ونص لكل جهة على نار قوية بس']},
+
+/* ============== خضار ============== */
+{id:'veg-mix', cat:'veg', em:'🍅', name:'خضار مشوية (بندورة/فليفلة/بصل)',
+ desc:'ترافق كل أنواع المشاوي.',
+ heat:'med', min:12, flip:4, rest:0, temp:0, perPerson:150, piece:100, pieceName:'حبة', coalF:0.5, marinate:0,
+ prep:['خضار كاملة أو نصفين، مدهونة زيت زيتون وملح'],
+ notes:['البندورة والفليفلة بتنشوي بالقشرة، وبعدين بتقشّرهن وهنّي سخنين',
+        'اشويها بجانب اللحمة على الحرارة الأخف']},
+
+{id:'corn', cat:'veg', em:'🌽', name:'ذرة مشوية',
+ desc:'كوز ذرة على الفحم مباشرة.',
+ heat:'med', min:16, flip:4, rest:0, temp:0, perPerson:180, piece:250, pieceName:'كوز', coalF:0.5, marinate:0,
+ prep:['انقع الكوز بمي مالحة نص ساعة قبل الشوي = ذرة طرية مش ناشفة'],
+ notes:['اقلبه ربع لفة كل مرة (4 جهات)',
+        'ادهنه زبدة وملح بعد ما ينشوي']},
+
+{id:'halloumi', cat:'veg', em:'🧀', name:'جبنة حلوم مشوية',
+ desc:'شرائح حلوم — دقايق وبتصير ذهبية.',
+ heat:'high', min:4, flip:2, rest:0, temp:0, perPerson:100, piece:50, pieceName:'شريحة', coalF:0.45, marinate:0,
+ prep:['شرائح سماكة 1.5 سم مدهونة زيت — الرقيقة بتلزق وبتتفتّت'],
+ notes:['قلبة وحدة بس، وشيلها بمجرد ما يصير عليها خطوط ذهبية']},
+
+{id:'potato', cat:'veg', em:'🥔', name:'بطاطا مشوية',
+ desc:'شرائح بطاطا سميكة أو حبات صغيرة.',
+ heat:'low', min:26, flip:6.5, rest:0, temp:0, perPerson:200, piece:150, pieceName:'حبة', coalF:0.55, marinate:0,
+ prep:['اسلق البطاطا نص سلقة 8 دقايق قبل الشوي — بتوفّر نص الوقت وبتضمن استواءها',
+       'شرائح 1.5 سم + زيت + ملح + روزماري'],
+ notes:['نار هادية وصبر — النار القوية بتفحّم البرّا والجوّا ني']}
+];
+
+/* ==========================================================
+   الحالة والإعدادات
+========================================================== */
+const GRILLS = {
+  sm:{n:'صغيرة', cap:1.2, burn:1.0, d:'منقل صغير — 4 أسياخ'},
+  md:{n:'وسط',   cap:2.2, burn:1.4, d:'شواية عادية — 6–8 أسياخ'},
+  lg:{n:'كبيرة', cap:3.6, burn:2.0, d:'شواية كبيرة — 10+ أسياخ'}
+};
+const APP = { light:{n:'خفيف',m:0.75}, normal:{n:'عادي',m:1}, big:{n:'شرهان',m:1.35} };
+
+const S = Object.assign({
+  sound:true, vib:true, people:4, kids:0, appetite:'normal', grill:'md', picks:['taouk','kabab']
+}, JSON.parse(localStorage.getItem('mashawi')||'{}'));
+const save = ()=>localStorage.setItem('mashawi', JSON.stringify(S));
+
+const $  = id => document.getElementById(id);
+const el = (s,r=document) => r.querySelector(s);
+const r1 = n => Math.round(n*10)/10;
+const q4 = n => Math.round(n*4)/4;
+const byId = id => DB.find(x=>x.id===id);
+
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._x); t._x=setTimeout(()=>t.classList.remove('on'),1900); }
+function fmt(sec){ sec=Math.max(0,Math.ceil(sec)); const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
+function mins(m){ m=Math.round(m); if(m<60) return m+' دقيقة'; const h=Math.floor(m/60), r=m%60; return h+' ساعة'+(r?' و'+r+' دقيقة':''); }
+
+/* ==========================================================
+   الصوت والاهتزاز
+========================================================== */
+let actx=null;
+function audio(){
+  try{
+    if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended') actx.resume();
+    return actx;
+  }catch(e){ return null; }
+}
+function tone(freq, dur, at=0, vol=0.3, type='sine'){
+  const c=audio(); if(!c) return;
+  const t0=c.currentTime+at;
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,t0);
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol,t0+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t0); o.stop(t0+dur+0.05);
+}
+function sfx(kind){
+  if(!S.sound) return;
+  if(kind==='tick'){ tone(1200,0.06,0,0.14,'square'); }
+  else if(kind==='flip'){ [0,.18,.36].forEach((a,i)=>tone(880+i*220,0.22,a,0.35,'triangle')); tone(1760,0.3,0.56,0.3,'triangle'); }
+  else if(kind==='done'){ [[523,0],[659,.18],[784,.36],[1047,.54]].forEach(([f,a])=>tone(f,0.45,a,0.38,'triangle')); tone(1319,0.9,0.78,0.32,'sine'); }
+  else if(kind==='start'){ tone(660,0.12,0,0.25,'triangle'); tone(990,0.18,0.12,0.25,'triangle'); }
+  else if(kind==='tap'){ tone(500,0.07,0,0.18,'sine'); }
+}
+function buzz(p){ if(S.vib && navigator.vibrate) try{ navigator.vibrate(p); }catch(e){} }
+
+let alarmT=null;
+function alarmOn(kind){
+  alarmOff();
+  let n=0;
+  const fire = ()=>{
+    sfx(kind);
+    buzz(kind==='done'?[300,120,300,120,600]:[220,110,220,110,420]);
+    if(++n>=20) alarmOff();
+  };
+  fire();
+  alarmT = setInterval(fire, 2200);
+}
+function alarmOff(){ if(alarmT){ clearInterval(alarmT); alarmT=null; } if(navigator.vibrate) try{navigator.vibrate(0)}catch(e){} }
+
+function notify(title, body){
+  try{
+    if(document.visibilityState==='visible') return;
+    if(window.Notification && Notification.permission==='granted') new Notification(title,{body, tag:'mashawi', renotify:true});
+  }catch(e){}
+}
+
+/* شاشة ما تنطفي */
+let wl=null;
+async function awake(on){
+  try{
+    if(on){ if('wakeLock' in navigator && !wl){ wl=await navigator.wakeLock.request('screen'); wl.addEventListener('release',()=>{wl=null;}); } }
+    else if(wl){ wl.release(); wl=null; }
+  }catch(e){}
+}
+
+/* ==========================================================
+   الحسابات
+========================================================== */
+function effPeople(){ return Math.max(0.5, S.people + S.kids*0.5); }
+function portionShare(n){ return n<=1 ? 1 : (1/n)*(1+(n-1)*0.12); }
+
+function planFor(ids){
+  const share = portionShare(ids.length);
+  const mul   = APP[S.appetite].m * effPeople() * share;
+  const cap   = GRILLS[S.grill].cap;
+  const jobs  = ids.map(id=>{
+    const it = byId(id); if(!it) return null;
+    const kg = it.perPerson*mul/1000;
+    const rounds = Math.max(1, Math.ceil(kg/cap - 0.001));
+    return {
+      item:it, kg,
+      pieces: it.piece ? Math.max(1,Math.ceil(kg*1000/it.piece)) : 0,
+      rounds,
+      active: rounds*it.min
+    };
+  }).filter(Boolean);
+
+  jobs.sort((a,b)=> b.item.min - a.item.min);          // الأطول وقتاً أولاً
+
+  const totalKg     = jobs.reduce((s,j)=>s+j.kg,0);
+  const activeMin   = jobs.reduce((s,j)=>s+j.active,0);
+  const totalRounds = jobs.reduce((s,j)=>s+j.rounds,0);
+
+  // الفحم: الأكبر بين (حاجة اللحمة) و(حاجة مدة الاشتعال)
+  let coalMeat = 0.5;
+  jobs.forEach(j=> coalMeat += j.kg * j.item.coalF * (0.6 + j.item.min/45));
+  coalMeat += Math.max(0,totalRounds-1)*0.3;
+  const coalTime = 0.4 + (activeMin/60)*GRILLS[S.grill].burn;
+  const coal = Math.max(1, q4(Math.max(coalMeat, coalTime)));
+
+  const rest = jobs.length ? jobs[jobs.length-1].item.rest : 0;
+  return {
+    jobs, totalKg, activeMin, totalRounds, coal, share,
+    starters: Math.max(1, Math.ceil(coal/1.5)),
+    ignite: 25,
+    totalMin: 25 + activeMin + rest + 5,
+    bread: Math.ceil(effPeople()*2)
+  };
+}
+
+/* ==========================================================
+   التنقل بين الشاشات
+========================================================== */
+let CUR='home';
+function show(s){
+  if(s==='timer'){ openTimer(); return; }
+  CUR=s;
+  ['home','detail','calc','guide'].forEach(x=> $('scr-'+x).classList.toggle('hide', x!==s));
+  document.querySelectorAll('.tab').forEach(t=> t.classList.toggle('on', t.dataset.scr===s || (s==='detail'&&t.dataset.scr==='home')));
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('.tab').forEach(t=> t.onclick=()=>{ sfx('tap'); show(t.dataset.scr); });
+
+/* ==========================================================
+   شاشة الأنواع
+========================================================== */
+let curCat='all';
+function renderCats(){
+  $('cats').innerHTML = CATS.map(c=>
+    `<button class="chip ${c.id===curCat?'on':''}" data-c="${c.id}">${c.em} ${c.n}</button>`).join('');
+  $('cats').querySelectorAll('.chip').forEach(b=> b.onclick=()=>{ curCat=b.dataset.c; sfx('tap'); renderCats(); renderItems(); });
+}
+function renderItems(){
+  const term = ($('q').value||'').trim();
+  const list = DB.filter(x=>
+    (curCat==='all'||x.cat===curCat) &&
+    (!term || (x.name+' '+x.desc).includes(term))
+  );
+  $('empty').style.display = list.length?'none':'block';
+  $('items').innerHTML = list.map(x=>{
+    const h=HEAT[x.heat];
+    return `<button class="item" data-i="${x.id}">
+      <span class="bar" style="background:${x.heat==='high'?'var(--fire2)':x.heat==='med'?'var(--ember)':'var(--ok)'}"></span>
+      <div class="em">${x.em}</div>
+      <h3>${x.name}</h3>
+      <p>⏱ ${x.min} دقيقة · 🔄 كل ${x.flip} دقيقة</p>
+      <span class="badge ${h.cls}">${h.em} ${h.n}</span>
+    </button>`;
+  }).join('');
+  $('items').querySelectorAll('.item').forEach(b=> b.onclick=()=>{ sfx('tap'); openDetail(b.dataset.i); });
+}
+$('q').oninput = renderItems;
+
+/* ==========================================================
+   شاشة التفاصيل
+========================================================== */
+let curItem=null;
+function openDetail(id){ curItem=id; show('detail'); }
+function renderDetail(){
+  const x=byId(curItem), h=HEAT[x.heat];
+  const p=planFor([x.id]);
+  const j=p.jobs[0];
+  const flips = Math.max(0, segsFor(x).length-1);
+
+  $('scr-detail').innerHTML = `
+  <button class="back" id="bk">← رجوع للأنواع</button>
+  <div class="hero">
+    <div class="em">${x.em}</div>
+    <h1>${x.name}</h1>
+    <p>${x.desc}</p>
+    <div class="kv">
+      <div><b>${x.min} <span style="font-size:12px;color:var(--dim)">دقيقة</span></b><small>مدة الشوي الكلية</small></div>
+      <div><b>كل ${x.flip} <span style="font-size:12px;color:var(--dim)">دقيقة</span></b><small>${flips} قلبة بالمجموع</small></div>
+      <div><b>${h.em}</b><small>${h.n}</small></div>
+      <div><b>${x.temp? x.temp+'°م' : '—'}</b><small>${x.temp?'الحرارة الداخلية':'ما بحتاج ميزان'}</small></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div style="font-size:13px;color:var(--dim);line-height:1.8">
+      🔥 <b style="color:var(--txt)">النار:</b> ${h.d}<br>
+      ${x.marinate? `⏳ <b style="color:var(--txt)">التتبيل:</b> ${x.marinate<1? Math.round(x.marinate*60)+' دقيقة':x.marinate+' ساعات'} قبل الشوي<br>`:''}
+      ${x.rest? `😌 <b style="color:var(--txt)">الراحة:</b> ${x.rest} دقايق بعد ما تنزّلها عن النار`:''}
+    </div>
+  </div>
+
+  <h2 class="sec">🧮 كم بدّي أجيب؟</h2>
+  <div class="card">
+    <div class="row">
+      <label>عدد الكبار<small>شخص بالغ</small></label>
+      ${stepper('people')}
+    </div>
+    <div class="row">
+      <label>عدد الأولاد<small>بينحسبوا نص شخص</small></label>
+      ${stepper('kids')}
+    </div>
+    <div class="row">
+      <label>الشهية</label>
+      <div class="seg" data-seg="appetite">${Object.entries(APP).map(([k,v])=>`<button data-v="${k}" class="${S.appetite===k?'on':''}">${v.n}</button>`).join('')}</div>
+    </div>
+    <div class="row">
+      <label>حجم الشواية<small>${GRILLS[S.grill].d}</small></label>
+      <div class="seg" data-seg="grill">${Object.entries(GRILLS).map(([k,v])=>`<button data-v="${k}" class="${S.grill===k?'on':''}">${v.n}</button>`).join('')}</div>
+    </div>
+  </div>
+
+  <div class="res" style="margin-top:12px">
+    <div class="box"><div class="ico">${x.em}</div><b>${r1(j.kg)}<span class="u"> كغ</span></b><small>كمية اللحمة</small></div>
+    <div class="box"><div class="ico">🍢</div><b>${j.pieces||'—'}</b><small>${x.pieceName ? 'عدد الـ'+x.pieceName : ''}</small></div>
+    <div class="box"><div class="ico">🪵</div><b>${p.coal}<span class="u"> كغ</span></b><small>الفحم المطلوب</small></div>
+    <div class="box"><div class="ico">🔁</div><b>${j.rounds}</b><small>جولة على الشواية</small></div>
+    <div class="box full">
+      <div class="ico">⏰</div><b>${mins(p.totalMin)}</b>
+      <small>من إشعال الفحم لحدّ ما تاكل (${p.ignite} دقيقة إشعال + ${mins(p.activeMin)} شوي)</small>
+      <div class="coalbar"><i style="width:${Math.round(25/p.totalMin*100)}%"></i></div>
+    </div>
+  </div>
+
+  <button class="big" id="go">🔥 ابدأ الشوي مع التايمر</button>
+
+  <h2 class="sec">🧂 التحضير والتتبيل</h2>
+  <div class="card"><ul class="tips">${x.prep.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+
+  <h2 class="sec">🔥 أسرار الشوي</h2>
+  <div class="card"><ul class="tips">${x.notes.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+
+  <h2 class="sec">🔄 ترتيب القلبات</h2>
+  <div class="card">
+    <p class="muted" style="margin:0 0 10px">هيك بيمشي التايمر خطوة خطوة:</p>
+    <div class="steps">${previewSteps(x)}</div>
+  </div>
+  <div style="height:10px"></div>`;
+
+  el('#bk').onclick=()=>{ sfx('tap'); show('home'); };
+  el('#go').onclick=()=>{ startPlan([x.id]); };
+  wireControls(renderDetail);
+}
+
+function previewSteps(x){
+  const segs=segsFor(x); let out='';
+  segs.forEach((d,k)=>{
+    const i=k+1, last = i===segs.length;
+    out += `<div class="st"><div class="n">${i}</div><div class="tx">${last?'الوجه الأخير':'الوجه رقم '+i}
+      <small>${last? (x.rest?'بعدها ريّحها '+x.rest+' دقايق':'بعدها جاهز! 🎉') : 'بعدها اقلب — القلبة رقم '+i}</small></div>
+      <div class="dur">${d} د</div></div>`;
+  });
+  if(x.rest) out += `<div class="st"><div class="n">😌</div><div class="tx">راحة اللحمة<small>مغطّاة بورق ألمنيوم</small></div><div class="dur">${x.rest} د</div></div>`;
+  return out;
+}
+
+function stepper(key){
+  return `<div class="step" data-step="${key}">
+    <button data-d="-1">−</button><input readonly value="${S[key]}"><button data-d="1">+</button></div>`;
+}
+function wireControls(rerender){
+  document.querySelectorAll('[data-step]').forEach(g=>{
+    const k=g.dataset.step;
+    g.querySelectorAll('button').forEach(b=> b.onclick=()=>{
+      const d=+b.dataset.d;
+      S[k]=Math.max(k==='people'?1:0, Math.min(60, S[k]+d));
+      save(); sfx('tap'); rerender();
+    });
+  });
+  document.querySelectorAll('[data-seg]').forEach(g=>{
+    const k=g.dataset.seg;
+    g.querySelectorAll('button').forEach(b=> b.onclick=()=>{ S[k]=b.dataset.v; save(); sfx('tap'); rerender(); });
+  });
+}
+
+/* ==========================================================
+   الحاسبة الشاملة
+========================================================== */
+function renderCalc(){
+  const p = planFor(S.picks);
+  const kids = S.kids? ` + ${S.kids} ولد`:'';
+  $('scr-calc').innerHTML = `
+  <h2 class="sec">👥 مين معك؟</h2>
+  <div class="card">
+    <div class="row"><label>عدد الكبار</label>${stepper('people')}</div>
+    <div class="row"><label>عدد الأولاد<small>بينحسبوا نص شخص</small></label>${stepper('kids')}</div>
+    <div class="row"><label>الشهية</label>
+      <div class="seg" data-seg="appetite">${Object.entries(APP).map(([k,v])=>`<button data-v="${k}" class="${S.appetite===k?'on':''}">${v.n}</button>`).join('')}</div></div>
+    <div class="row"><label>حجم الشواية<small>${GRILLS[S.grill].d}</small></label>
+      <div class="seg" data-seg="grill">${Object.entries(GRILLS).map(([k,v])=>`<button data-v="${k}" class="${S.grill===k?'on':''}">${v.n}</button>`).join('')}</div></div>
+  </div>
+
+  <h2 class="sec">🍢 شو رح تشوي؟</h2>
+  <p class="muted" style="margin:-4px 0 8px">اختار صنف أو أكتر — الحاسبة بتوزّع الكميات بينهن.</p>
+  ${CATS.filter(c=>c.id!=='all').map(c=>`
+    <div style="margin-bottom:10px">
+      <div style="font-size:12px;color:var(--dim2);font-weight:700;margin-bottom:6px">${c.em} ${c.n}</div>
+      <div class="pickgrid">
+        ${DB.filter(x=>x.cat===c.id).map(x=>
+          `<button class="pk ${S.picks.includes(x.id)?'on':''}" data-pick="${x.id}"><span>${x.em}</span>${x.name}</button>`).join('')}
+      </div>
+    </div>`).join('')}
+
+  ${!p.jobs.length ? `<div class="card" style="text-align:center;color:var(--dim)">اختار صنف واحد على الأقل 👆</div>` : `
+  <h2 class="sec">📋 لائحة التسوق — ${S.people} كبار${kids}</h2>
+  <div class="card" style="padding:6px 14px">
+    <table>
+      <tr><th>الصنف</th><th>الكمية</th><th>العدد</th><th>الوقت</th></tr>
+      ${p.jobs.map(j=>`<tr>
+        <td>${j.item.em} ${j.item.name}</td>
+        <td><b>${r1(j.kg)} كغ</b></td>
+        <td>${j.pieces? j.pieces+' '+j.item.pieceName : '—'}</td>
+        <td>${j.item.min} د${j.rounds>1?` ×${j.rounds}`:''}</td>
+      </tr>`).join('')}
+      <tr style="background:rgba(255,122,24,.07)">
+        <td><b style="color:var(--txt)">المجموع</b></td><td><b>${r1(p.totalKg)} كغ</b></td>
+        <td>${p.totalRounds} جولة</td><td>${mins(p.activeMin)}</td>
+      </tr>
+    </table>
+  </div>
+
+  <h2 class="sec">🪵 الفحم واللوازم</h2>
+  <div class="res">
+    <div class="box full" style="background:linear-gradient(160deg,#3a2410,#241d1a)">
+      <div class="ico">🪵</div><b>${p.coal}<span class="u"> كغ فحم</span></b>
+      <small>يعني حوالي ${Math.ceil(p.coal/3)} كيس (٣ كغ) — خُد كيس زيادة للأمان</small>
+    </div>
+    <div class="box"><div class="ico">🧨</div><b>${p.starters}</b><small>ولاعة / مكعب إشعال</small></div>
+    <div class="box"><div class="ico">🍞</div><b>${p.bread}</b><small>رغيف خبز</small></div>
+    <div class="box"><div class="ico">⏳</div><b>${p.ignite}<span class="u"> د</span></b><small>وقت إشعال الفحم</small></div>
+    <div class="box"><div class="ico">⏰</div><b>${mins(p.totalMin)}</b><small>الوقت الكلّي</small></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div style="font-size:13.5px;font-weight:800;margin-bottom:8px">🕐 خطة الوقت</div>
+    <div class="steps">
+      <div class="st done"><div class="n">١</div><div class="tx">ولّع الفحم<small>${p.ignite} دقيقة لحدّ ما يصير رمادي</small></div><div class="dur">${p.ignite} د</div></div>
+      ${p.jobs.map((j,i)=>`<div class="st"><div class="n">${i+2}</div><div class="tx">${j.item.em} ${j.item.name}${j.rounds>1?` (${j.rounds} جولات)`:''}
+        <small>${Math.max(0,segsFor(j.item).length-1)} قلبات · كل ${j.item.flip} دقيقة</small></div><div class="dur">${j.active} د</div></div>`).join('')}
+    </div>
+    <p class="muted" style="margin:10px 0 0">الترتيب حسب الأطول وقتاً — هيك بيخلص الكل تقريباً مع بعض والسريع بينوكل سخن.</p>
+  </div>
+
+  <button class="big" id="goAll">🔥 ابدأ الشوي بالترتيب (${p.jobs.length} أصناف)</button>
+  <div style="height:10px"></div>`}`;
+
+  document.querySelectorAll('[data-pick]').forEach(b=> b.onclick=()=>{
+    const id=b.dataset.pick;
+    S.picks = S.picks.includes(id) ? S.picks.filter(x=>x!==id) : S.picks.concat(id);
+    save(); sfx('tap'); renderCalc();
+  });
+  wireControls(renderCalc);
+  const g=el('#goAll'); if(g) g.onclick=()=> startPlan(S.picks);
+}
+
+/* ==========================================================
+   الدليل
+========================================================== */
+function renderGuide(){
+  $('scr-guide').innerHTML = `
+  <h2 class="sec">📖 دليل الشوي</h2>
+
+  <details class="acc" open><summary>🪵 كيف تولّع الفحم صح</summary><div class="body">
+    <ul class="tips">
+      <li><b>مدخنة الإشعال</b> (شيمني) أحسن طريقة: فحم فوق، ورق أو مكعب إشعال تحت، وبـ20 دقيقة يكون جاهز.</li>
+      <li>بدون مدخنة: كوّم الفحم متل الهرم، ولّع من تحت، وما تفرده إلا لما 70% منه يصير مغطّى برماد رمادي.</li>
+      <li>⚠️ ما تستعمل بنزين أو كاز — بيخلّي طعم اللحمة كيماوي وخطر.</li>
+      <li>الفحم جاهز لما يصير <b>رمادي من برّا وأحمر متوهّج من جوّا</b> — مش وهو أسود ولا وهو لهب.</li>
+      <li>وقت الإشعال الكامل: <b>20–30 دقيقة</b>. لا تستعجل.</li>
+    </ul>
+  </div></details>
+
+  <details class="acc"><summary>🔥 قياس حرارة الشواية بإيدك</summary><div class="body">
+    <p class="muted" style="margin:0">حطّ كفّك على بعد راحة يد فوق الشبك، وعُدّ:</p>
+    <table>
+      <tr><th>بتقدر تستحمل</th><th>الحرارة</th><th>مناسبة لـ</th></tr>
+      <tr><td>٢–٣ ثواني</td><td><b>قوية 230°+</b></td><td>كباب، ستيك، ريش، روبيان</td></tr>
+      <tr><td>٤–٦ ثواني</td><td><b>متوسطة 180–230°</b></td><td>طاووق، سمك، سجق، أجنحة</td></tr>
+      <tr><td>٧–١٠ ثواني</td><td><b>هادية 150–180°</b></td><td>فروج كامل، أفخاذ، بطاطا</td></tr>
+    </table>
+  </div></details>
+
+  <details class="acc"><summary>🌡️ جدول الحرارة الداخلية (الأمان)</summary><div class="body">
+    <table>
+      <tr><th>النوع</th><th>الحرارة</th><th>ملاحظة</th></tr>
+      <tr><td>دجاج (كل أنواعه)</td><td><b>74–78°م</b></td><td>إجباري — ما في نص استواء</td></tr>
+      <tr><td>لحم مفروم / برغر</td><td><b>71°م</b></td><td>إجباري</td></tr>
+      <tr><td>ستيك ميديوم رير</td><td><b>55°م</b></td><td>نص أحمر</td></tr>
+      <tr><td>ستيك ميديوم</td><td><b>63°م</b></td><td>وردي بالنص</td></tr>
+      <tr><td>غنم</td><td><b>60–65°م</b></td><td>أطيب شي</td></tr>
+      <tr><td>سمك</td><td><b>60–63°م</b></td><td>اللحم بينفصل عن الشوكة</td></tr>
+      <tr><td>سلمون</td><td><b>52–55°م</b></td><td>خلّي النص وردي</td></tr>
+    </table>
+    <p class="muted">الحرارة بترتفع ٣–٥ درجات بعد ما تنزّلها عن النار، فنزّلها قبل بشوي.</p>
+  </div></details>
+
+  <details class="acc"><summary>⚖️ كم لحمة للشخص الواحد؟</summary><div class="body">
+    <table>
+      <tr><th>النوع</th><th>للشخص</th></tr>
+      <tr><td>لحم بدون عظم (كباب، شيش)</td><td><b>250 غ</b></td></tr>
+      <tr><td>ستيك / ريش غنم</td><td><b>300–350 غ</b></td></tr>
+      <tr><td>دجاج بدون عظم (طاووق)</td><td><b>300 غ</b></td></tr>
+      <tr><td>دجاج بالعظم</td><td><b>400 غ</b></td></tr>
+      <tr><td>سمك كامل</td><td><b>450 غ</b></td></tr>
+      <tr><td>روبيان</td><td><b>250 غ</b></td></tr>
+    </table>
+    <p class="muted">الأولاد نص كمية، والمقبلات والسلطات بتخفّف الاستهلاك ١٥–٢٠٪.</p>
+  </div></details>
+
+  <details class="acc"><summary>🪵 قاعدة الفحم</summary><div class="body">
+    <ul class="tips">
+      <li>القاعدة العامة: <b>١ كغ فحم لكل ١ كغ لحمة</b> — وبتزيد اذا الشوي طويل.</li>
+      <li>الفحم بيحرق حوالي <b>١–٢ كغ بالساعة</b> حسب حجم الشواية والهوا.</li>
+      <li><b>فحم الحطب الطبيعي:</b> حرارة أعلى ونكهة أطيب، بس بيخلص أسرع.</li>
+      <li><b>الفحم المضغوط (بريكيت):</b> حرارة ثابتة وبيدوم أطول — أحسن للشوي الطويل.</li>
+      <li>للشوي غير المباشر: حطّ الفحم على جهة وحدة أو على الجهتين واترك النص فاضي.</li>
+      <li>خبّي ربع كمية الفحم على جنب لتزيدها بالنص اذا خفّت النار.</li>
+    </ul>
+  </div></details>
+
+  <details class="acc"><summary>❌ ١٠ أخطاء بتخرّب المشاوي</summary><div class="body">
+    <ul class="tips">
+      <li>تحطّ اللحمة والفحم لسا مولّع لهب — استنّى لحتى يصير رماد.</li>
+      <li>تشوي لحمة طالعة من الثلاجة مباشرة — طلّعها ٣٠–٤٠ دقيقة قبل.</li>
+      <li>تكبس اللحمة بالملقط — كل العصارة بتروح.</li>
+      <li>تقلّب اللحمة كتير وبعشوائية — التزم بوقت القلبة.</li>
+      <li>تقصّ اللحمة فوراً بدون راحة.</li>
+      <li>شبك وسخ ومش مدهون — كل شي بيلزق.</li>
+      <li>تدهن صوص فيه سكر من البداية — بيحترق. دهّن بآخر ٣ دقايق.</li>
+      <li>تملّح اللحمة المفرومة بدري — بتصير قاسية.</li>
+      <li>تشوي كل شي على نفس الحرارة.</li>
+      <li>ما عندك مكان بارد على الشواية لتهرب عليه اذا ولّعت نار.</li>
+    </ul>
+  </div></details>
+
+  <details class="acc"><summary>🧰 عدّة الشوي</summary><div class="body">
+    <ul class="tips">
+      <li>ملقط طويل + فرشاية شبك + قفاز حراري</li>
+      <li>ميزان حرارة لحمة (أهم أداة — بيوفّر عليك التخمين)</li>
+      <li>بخّاخ مي لإطفاء اللهب المفاجئ</li>
+      <li>ورق ألمنيوم للراحة والتغطية</li>
+      <li>صحنين منفصلين: واحد للني وواحد للمشوي (⚠️ ما تستعمل نفس الصحن)</li>
+    </ul>
+  </div></details>
+
+  <details class="acc"><summary>🔔 عن التايمر والتنبيه</summary><div class="body">
+    <ul class="tips">
+      <li>التايمر بيشتغل خطوة خطوة: كل خطوة = وجه من اللحمة.</li>
+      <li>لما يخلص الوقت بيرنّ الجرس ويهتز الموبايل وبيقلك "اقلب!".</li>
+      <li>بعد ما تقلب، اضغط الزر ليبدأ التايمر التالي — بهالطريقة ما بينضيع عليك وقت.</li>
+      <li>خلّي الشاشة مفتوحة (التطبيق بيحاول يمنعها تنطفي لحاله).</li>
+      <li>اذا الصوت ما اشتغل، اضغط زر 🔔 فوق مرة لتفعيله.</li>
+    </ul>
+  </div></details>
+  <div style="height:10px"></div>`;
+}
+
+/* ==========================================================
+   التايمر
+========================================================== */
+const T = {
+  plan:[], idx:0, endAt:0, left:0, running:false, alarm:false, done:false, tickedAt:-1, tk:null
+};
+
+function segsFor(x){
+  const segs=[]; let t=0;
+  while(t < x.min-0.001){ const d=Math.min(x.flip, x.min-t); segs.push(d); t+=d; }
+  // الوجه الأخير القصير بينضم للي قبله (ما في معنى لوجه دقيقة وحدة)
+  if(segs.length>1 && segs[segs.length-1] < x.flip*0.6){
+    const last=segs.pop(); segs[segs.length-1]+=last;
+  }
+  return segs;
+}
+
+function buildPlan(jobs){
+  const plan=[];
+  jobs.forEach(j=>{
+    const x=j.item;
+    for(let r=1; r<=j.rounds; r++){
+      const segs=segsFor(x);
+      segs.forEach((d,i)=>{
+        plan.push({
+          item:x, round:r, rounds:j.rounds,
+          i:i+1, n:segs.length, sec:Math.round(d*60),
+          kind: i<segs.length-1 ? 'flip' : 'off'
+        });
+      });
+      if(x.rest>0 && r===j.rounds) plan.push({item:x, round:r, rounds:j.rounds, i:0, n:0, sec:Math.round(x.rest*60), kind:'rest'});
+    }
+  });
+  return plan;
+}
+
+function startPlan(ids){
+  if(!ids || !ids.length){ toast('اختار صنف أولاً'); return; }
+  audio(); sfx('start');
+  if(window.Notification && Notification.permission==='default') { try{ Notification.requestPermission(); }catch(e){} }
+  const p = planFor(ids);
+  T.plan = buildPlan(p.jobs);
+  T.idx=0; T.done=false; T.alarm=false; T.running=false;
+  T.left = T.plan[0].sec;
+  openTimer();
+  startStep();
+}
+
+function openTimer(){
+  $('scr-timer').classList.add('show');
+  document.querySelectorAll('.tab').forEach(t=> t.classList.toggle('on', t.dataset.scr==='timer'));
+  drawTimer();
+}
+function closeTimer(){
+  $('scr-timer').classList.remove('show');
+  $('scr-timer').classList.remove('flip');
+  show(CUR);
+}
+
+function startStep(){
+  const s=T.plan[T.idx]; if(!s) return finishAll();
+  T.left = s.sec; T.endAt = Date.now()+s.sec*1000;
+  T.running=true; T.alarm=false; T.tickedAt=-1;
+  alarmOff(); $('scr-timer').classList.remove('flip');
+  awake(true); loop(); drawTimer();
+}
+function pause(){
+  if(!T.running) return;
+  T.left = Math.max(0,(T.endAt-Date.now())/1000);
+  T.running=false; stopLoop(); awake(false); drawTimer();
+}
+function resume(){
+  T.endAt = Date.now()+T.left*1000; T.running=true; awake(true); loop(); drawTimer();
+}
+function loop(){ stopLoop(); T.tk=setInterval(tick,200); tick(); }
+function stopLoop(){ if(T.tk){ clearInterval(T.tk); T.tk=null; } }
+
+function tick(){
+  if(!T.running) return;
+  const left=(T.endAt-Date.now())/1000;
+  T.left=Math.max(0,left);
+  const w=Math.ceil(T.left);
+  if(w<=5 && w>0 && w!==T.tickedAt){ T.tickedAt=w; sfx('tick'); }
+  if(left<=0){ stopLoop(); T.running=false; ring(); }
+  drawTimer();
+}
+
+function ring(){
+  const s=T.plan[T.idx];
+  T.alarm=true;
+  const last = T.idx>=T.plan.length-1;
+  if(s.kind==='flip'){
+    alarmOn('flip');
+    $('scr-timer').classList.add('flip');
+    notify('🔄 اقلب اللحمة!', s.item.name+' — القلبة رقم '+s.i);
+  } else {
+    alarmOn('done');
+    $('scr-timer').classList.add('flip');
+    notify(last?'🎉 المشاوي جاهزة!':'✅ '+s.item.name+' جاهز', last?'صحتين وعافية':'انتقل للصنف التالي');
+  }
+  drawTimer();
+}
+
+function ack(){
+  alarmOff(); $('scr-timer').classList.remove('flip');
+  T.idx++;
+  if(T.idx>=T.plan.length) return finishAll();
+  startStep();
+}
+function skip(){ alarmOff(); $('scr-timer').classList.remove('flip'); T.idx++; if(T.idx>=T.plan.length) return finishAll(); startStep(); }
+function back(){ alarmOff(); $('scr-timer').classList.remove('flip'); T.idx=Math.max(0,T.idx-1); startStep(); }
+function finishAll(){
+  stopLoop(); T.running=false; T.done=true; T.alarm=false;
+  alarmOn('done'); awake(false);
+  $('scr-timer').classList.remove('flip');
+  drawTimer();
+}
+function stopAll(){ stopLoop(); alarmOff(); awake(false); T.running=false; T.plan=[]; T.done=false; $('scr-timer').classList.remove('flip'); drawTimer(); }
+
+/* ---------- رسم التايمر ---------- */
+function drawTimer(){
+  const b=$('timerBody');
+
+  if(T.done){
+    b.innerHTML = `<div class="doneScreen">
+      <div class="em">🎉</div><h2>صحتين وعافية!</h2>
+      <p>خلصت كل المشاوي بالترتيب.</p>
+      <p class="muted">ما تنسى تريّح اللحمة وتقدّمها سخنة 🔥</p>
+      <button class="big" id="tAgain">🍢 شوي جديد</button>
+      <button class="big ghost" id="tHome">رجوع للرئيسية</button></div>`;
+    el('#tAgain').onclick=()=>{ alarmOff(); T.done=false; T.plan=[]; closeTimer(); show('calc'); };
+    el('#tHome').onclick=()=>{ alarmOff(); T.done=false; T.plan=[]; closeTimer(); show('home'); };
+    return;
+  }
+
+  if(!T.plan.length){
+    b.innerHTML = `<div class="doneScreen">
+      <div class="em">⏱️</div><h2>ما في تايمر شغّال</h2>
+      <p class="muted">اختار نوع اللحمة من "الأنواع" أو جهّز خطة كاملة من "الحاسبة"، وبعدها اضغط «ابدأ الشوي».</p>
+      <button class="big" id="tPick">🍢 اختار نوع اللحمة</button>
+      <button class="big ghost" id="tCalc">🧮 خطة كاملة من الحاسبة</button>
+      <button class="big ghost" id="tTest">🔔 جرّب صوت التنبيه</button></div>`;
+    el('#tPick').onclick=()=>{ closeTimer(); show('home'); };
+    el('#tCalc').onclick=()=>{ closeTimer(); show('calc'); };
+    el('#tTest').onclick=()=>{ audio(); S.sound=true; save(); syncBtns(); sfx('flip'); buzz([200,100,200]); toast('هيك بيرنّ وقت القلب 🔔'); };
+    return;
+  }
+
+  const s = T.plan[T.idx];
+  const rest = s.kind==='rest';
+  const pct  = s.sec ? (1 - T.left/s.sec) : 0;
+  const C    = 2*Math.PI*54;
+
+  // ماذا بعد انتهاء العدّاد
+  let after;
+  if(rest) after='😌 خلّيها ترتاح مغطّاة';
+  else if(s.kind==='flip') after='بعد الوقت 👉 اقلب — القلبة رقم '+s.i;
+  else after='بعد الوقت 👉 نزّلها عن النار';
+
+  let mainTxt, mainCls='main';
+  if(T.alarm){
+    mainCls+=' flipnow';
+    mainTxt = s.kind==='flip' ? '🔄 قلبتها ✓ كمّل' : (T.idx>=T.plan.length-1 ? '🎉 خلصنا' : '✅ نزّلتها — الصنف التالي');
+  } else if(T.running) mainTxt='⏸ إيقاف مؤقت';
+  else mainTxt='▶️ كمّل';
+
+  // خطوات الصنف الحالي
+  const same = T.plan.map((x,i)=>({x,i})).filter(o=> o.x.item.id===s.item.id && o.x.round===s.round);
+
+  b.innerHTML = `
+  <div class="thead">
+    <button class="icb" id="tClose">✕</button>
+    <div><h2>${s.item.em} ${s.item.name}</h2>
+      <small>${s.rounds>1?`الجولة ${s.round} من ${s.rounds} · `:''}الخطوة ${T.idx+1} من ${T.plan.length} · 🔥 ${HEAT[s.item.heat].n}</small></div>
+    <button class="icb ${S.sound?'':'off'}" id="tSnd" style="margin-inline-start:auto">${S.sound?'🔔':'🔕'}</button>
+  </div>
+
+  <div class="dial ${T.alarm?'alarm':''}">
+    <svg viewBox="0 0 120 120">
+      <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffb020"/><stop offset="100%" stop-color="#ff4d00"/></linearGradient></defs>
+      <circle class="track" cx="60" cy="60" r="54"/>
+      <circle class="prog" cx="60" cy="60" r="54" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}" style="opacity:${pct<0.004?0:1}"/>
+    </svg>
+    <div class="mid">
+      <div class="phase">${rest?'راحة اللحمة':(s.kind==='flip'?'الوجه رقم '+s.i:'الوجه الأخير')}</div>
+      <div class="time">${T.alarm ? (s.kind==='flip'?'اقلب!':'جاهز!') : fmt(T.left)}</div>
+      <div class="sub">${rest?'😌':'من أصل '+s.n+' أوجه · '+s.item.min+' دقيقة'}</div>
+    </div>
+  </div>
+
+  <div class="action">${T.alarm ? (s.kind==='flip'?'🔄 اقلب اللحمة هلق!':'✅ نزّلها عن النار!') : after}</div>
+
+  <div class="tctl">
+    <button id="tBack">⟲<br><span style="font-size:11px">السابقة</span></button>
+    <button class="${mainCls}" id="tMain">${mainTxt}</button>
+    <button id="tSkip">⟳<br><span style="font-size:11px">تخطّي</span></button>
+  </div>
+
+  <div class="steps">
+    ${same.map(o=>{
+      const st = o.i<T.idx?'done':(o.i===T.idx?'now':'');
+      const label = o.x.kind==='rest' ? 'راحة اللحمة'
+                  : (o.x.kind==='flip' ? 'الوجه رقم '+o.x.i : 'الوجه الأخير');
+      const sub   = o.x.kind==='rest' ? 'مغطّاة بورق ألمنيوم'
+                  : (o.x.kind==='flip' ? 'بعدها القلبة رقم '+o.x.i : (o.x.item.rest?'بعدها راحة':'بعدها جاهز 🎉'));
+      return `<div class="st ${st}"><div class="n">${o.x.kind==='rest'?'😌':o.x.i}</div>
+        <div class="tx">${label}<small>${sub}</small></div><div class="dur">${fmt(o.x.sec)}</div></div>`;
+    }).join('')}
+  </div>
+
+  ${nextUp(s)}
+
+  <button class="big ghost" id="tStop" style="margin-top:auto">✕ إنهاء الشوي</button>`;
+
+  el('#tClose').onclick=()=>{ closeTimer(); };
+  el('#tSnd').onclick=()=>{ S.sound=!S.sound; save(); syncBtns(); if(S.sound){audio();sfx('tap');} else alarmOff(); drawTimer(); };
+  el('#tMain').onclick=()=>{ audio(); if(T.alarm) ack(); else if(T.running) pause(); else resume(); };
+  el('#tBack').onclick=back;
+  el('#tSkip').onclick=skip;
+  el('#tStop').onclick=()=>{ if(confirm('بدّك توقف الشوي؟')){ stopAll(); closeTimer(); } };
+}
+
+function nextUp(s){
+  const nx = T.plan.slice(T.idx+1).find(x=> x.item.id!==s.item.id);
+  if(!nx) return '';
+  return `<div class="card" style="margin-top:14px;display:flex;align-items:center;gap:10px">
+    <div style="font-size:24px">${nx.item.em}</div>
+    <div style="flex:1"><div style="font-size:12px;color:var(--dim2);font-weight:700">الصنف التالي</div>
+      <div style="font-weight:800;font-size:14px">${nx.item.name}</div></div>
+    <div style="font-size:12px;color:var(--dim2)">${nx.item.min} د</div></div>`;
+}
+
+/* إعادة الضبط لما ترجع للتطبيق */
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){
+    if(T.running){ awake(true); tick(); }
+  }
+});
+
+/* ==========================================================
+   الإعدادات العامة + الإقلاع
+========================================================== */
+function syncBtns(){
+  $('btnSound').textContent = S.sound?'🔔':'🔕';
+  $('btnSound').classList.toggle('off',!S.sound);
+  $('btnVib').classList.toggle('off',!S.vib);
+}
+$('btnSound').onclick=()=>{ S.sound=!S.sound; save(); syncBtns(); if(S.sound){ audio(); sfx('flip'); toast('الصوت شغّال 🔔'); } else { alarmOff(); toast('الصوت مقفول 🔕'); } };
+$('btnVib').onclick  =()=>{ S.vib=!S.vib; save(); syncBtns(); if(S.vib){ buzz([200,80,200]); toast('الاهتزاز شغّال 📳'); } else toast('الاهتزاز مقفول'); };
+
+document.addEventListener('click', ()=>audio(), {once:true});
+
+renderCats(); renderItems(); renderCalc(); renderGuide(); syncBtns(); drawTimer();
+
+/* إعادة رسم الحاسبة كل ما تتغير الإعدادات من شاشة تانية */
+const _show=show;
+show=function(s){ if(s==='calc') renderCalc(); if(s==='detail'&&curItem) renderDetail(); _show(s); };
+
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>

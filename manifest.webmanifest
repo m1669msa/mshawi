@@ -1,0 +1,16 @@
+{
+  "name": "مشاوي — دليل وحاسبة الشوي",
+  "short_name": "مشاوي",
+  "description": "دليل شوي كل أنواع اللحمة والدجاج والسمك، مع حاسبة الكميات والفحم وتايمر القلبات مع تنبيه صوتي.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#141110",
+  "theme_color": "#141110",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
