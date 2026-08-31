@@ -14,6 +14,7 @@
   };
 
   var viewDay = S.today();
+  var PX_PER_MIN = 1.05;
   var boundarySeen = {};   // "blockId:start" / "blockId:end" -> already announced
 
   function grace() { return Math.max(0, +S.state.settings.graceMinutes || 0); }
@@ -133,7 +134,7 @@
     b.done = true; b.doneAt = Date.now(); b.missed = false; b.settled = true;
     AM.xp.award('blockDone', 1, 'Block done: ' + b.title);
     S.save();
-    AM.app.toast('win', 'BLOCK CLOSED', AM.roast.praise());
+    AM.ui.toast('win', 'Block closed', AM.roast.praise());
     return null;
   }
 
@@ -170,7 +171,7 @@
         b.missed = true; b.settled = true;
         var res = AM.xp.penalize('blockMissed', 1, 'Missed block: ' + b.title);
         S.state.marks.time[dayK] = false;
-        AM.app.toast('roast', 'MISSED · ' + b.start + ' ' + b.title, AM.roast.roast('light') +
+        AM.ui.toast('roast', 'Missed · ' + b.start + ' ' + b.title, AM.roast.roast('light') +
           ' (' + res.xp + ' TIME' + (res.brokeStreak ? ', streak ' + res.brokeStreak + ' → 0' : '') + ')');
         changed = true;
       }
@@ -185,11 +186,11 @@
         if (m === t) {
           boundarySeen[key] = true;
           if (edge === 'start') {
-            AM.app.beep(660, 0.1); AM.app.beep(880, 0.1, 140);
-            AM.app.notify('Now: ' + b.title, b.start + ' – ' + b.end);
+            AM.ui.beep(660, 0.1); AM.ui.beep(880, 0.1, 140);
+            AM.ui.notify('Now: ' + b.title, b.start + ' – ' + b.end);
           } else if (!b.done) {
-            AM.app.beep(300, 0.16);
-            AM.app.notify('Block ended: ' + b.title, 'Close it now or it counts as missed in ' + g + ' min.');
+            AM.ui.beep(300, 0.16);
+            AM.ui.notify('Block ended: ' + b.title, 'Close it now or it counts as missed in ' + g + ' min.');
           }
         }
       });
@@ -268,157 +269,317 @@
     S.save();
   }
 
-  /* ---------- render ---------- */
-  function render() {
-    var d = S.day(viewDay);
-    var st = dayStats(d.blocks);
-    var editable = isEditable(viewDay);
 
-    document.getElementById('sched-date').textContent = S.prettyDay(viewDay) + ' · ' + viewDay;
-
-    document.getElementById('sched-summary').innerHTML =
-      cell(st.done + '/' + st.total, 'Closed') +
-      cell(Math.round(st.rate * 100) + '%', 'Strict rate') +
-      cell(S.fmtDur(st.plannedMinutes), 'Planned') +
-      '<div class="unplanned">' + cell(S.fmtDur(st.unplannedMinutes), 'Unplanned') + '</div>' +
-      cell(S.fmtDur(st.trashMinutes), 'Low value');
-
-    var acts = [];
-    if (viewDay >= S.today()) {
-      if (d.locked) acts.push('<span class="pill bad">LOCKED</span>');
-      else acts.push('<button class="btn btn-ghost btn-sm" data-act="lock">Lock the day</button>');
-      if (d.locked && (!strictMode() || viewDay > S.today()))
-        acts.push('<button class="btn btn-ghost btn-sm" data-act="unlock">Unlock</button>');
-    } else {
-      acts.push('<span class="pill">CLOSED</span>');
-    }
-    document.getElementById('sched-actions').innerHTML = acts.join('');
-
-    document.getElementById('sched-add-card').hidden = !(viewDay >= S.today());
-
-    var m = S.nowMin(), isToday = viewDay === S.today();
-    document.getElementById('sched-list').innerHTML = d.blocks.length
-      ? sorted(d.blocks).map(function (b) {
-          var s = S.toMin(b.start), e = S.toMin(b.end);
-          var live = isToday && m >= s && m < e && !b.done;
-          var cls = 'item' + (b.done ? ' done' : '') + (b.missed ? ' missed' : '') + (live ? ' live' : '');
-          var tags = '<span class="pill ' + (CATS[b.cat] ? CATS[b.cat].cls : '') + '">' +
-            S.esc(CATS[b.cat] ? CATS[b.cat].label : b.cat) + '</span>' +
-            (b.strict ? ' <span class="pill">STRICT</span>' : '') +
-            (b.missed ? ' <span class="pill bad">MISSED</span>' : '') +
-            (b.done ? ' <span class="pill good">DONE</span>' : '');
-          var btns = '';
-          var open = !strictMode() || !b.strict || m >= s;   // no Done button before the window opens
-          if (!b.done && !b.missed && isToday && open)
-            btns += '<button class="btn btn-good btn-sm" data-act="done" data-id="' + b.id + '">Done</button>';
-          if (editable && !b.done)
-            btns += '<button class="btn btn-ghost btn-sm" data-act="del" data-id="' + b.id + '">&times;</button>';
-          return '<div class="' + cls + '"><div class="item-main">' +
-            '<div class="item-title">' + S.esc(b.title) + '</div>' +
-            '<div class="item-sub">' + b.start + ' – ' + b.end + ' · ' + S.fmtDur(e - s) + '</div>' +
-            '<div style="margin-top:6px">' + tags + '</div>' +
-            (live ? '<div class="bar" style="--pc:var(--time);margin-top:8px"><i style="width:' +
-              Math.round((m - s) / (e - s) * 100) + '%"></i></div>' : '') +
-            '</div><div class="item-actions">' + btns + '</div></div>';
-        }).join('')
-      : '<div class="empty">Nothing planned. An empty day is the failure this tab exists to stop.</div>';
-
-    document.getElementById('tpl-list').innerHTML = S.state.templates.length
-      ? S.state.templates.map(function (t) {
-          return '<div class="item"><div class="item-main"><div class="item-title">' + S.esc(t.name) + '</div>' +
-            '<div class="item-sub">' + t.blocks.length + ' blocks · ' + t.blocks[0].start + ' – ' +
-            t.blocks[t.blocks.length - 1].end + '</div></div><div class="item-actions">' +
-            '<button class="btn btn-ghost btn-sm" data-act="tpl-apply" data-id="' + t.id + '">Stamp</button>' +
-            '<button class="btn btn-ghost btn-sm" data-act="tpl-del" data-id="' + t.id + '">&times;</button>' +
-            '</div></div>';
-        }).join('')
-      : '<div class="empty">No templates yet.</div>';
+  /* ---------- the day as a proportional time axis ----------
+     Blocks are positioned by their real start and length, so a gap in the day shows up as
+     empty space instead of a number in a summary. */
+  function dayRange(blocks, includeNow, nowM) {
+    if (!blocks.length) return { from: 6 * 60, to: 23 * 60 };
+    var b = sorted(blocks);
+    var from = S.toMin(b[0].start), to = S.toMin(b[b.length - 1].end);
+    if (includeNow) { from = Math.min(from, nowM); to = Math.max(to, nowM + 30); }
+    return {
+      from: Math.max(0, Math.floor((from - 30) / 60) * 60),
+      to: Math.min(1440, Math.ceil((to + 30) / 60) * 60)
+    };
   }
 
-  function cell(v, l) {
-    return '<div><b>' + v + '</b><span class="lbl">' + l + '</span></div>';
+  /* Gaps of real size inside the planned span — the leak, drawn to scale. */
+  function gaps(blocks, minMinutes) {
+    var b = sorted(blocks), out = [];
+    for (var i = 1; i < b.length; i++) {
+      var end = S.toMin(b[i - 1].end), next = S.toMin(b[i].start);
+      if (next - end >= (minMinutes || 15)) out.push({ from: end, to: next });
+    }
+    return out;
+  }
+
+  function renderTimeline() {
+    var d = S.day(viewDay);
+    var isToday = viewDay === S.today();
+    var nowM = S.nowMin();
+    var host = document.getElementById('timeline');
+
+    if (!d.blocks.length) {
+      host.style.height = 'auto';
+      host.innerHTML = '<div class="tl-empty"><p><strong>No plan for ' +
+        S.prettyDay(viewDay).toLowerCase() + '.</strong></p><p class="ph-note" style="margin-top:6px">' +
+        (viewDay < S.today() ? 'This day is closed.' : 'An empty day is the failure this screen exists to stop.') +
+        '</p></div>';
+      return;
+    }
+
+    var r = dayRange(d.blocks, isToday, nowM);
+    var H = (r.to - r.from) * PX_PER_MIN;
+    var y = function (m) { return (m - r.from) * PX_PER_MIN; };
+    var html = '';
+
+    for (var m = r.from; m <= r.to; m += 30) {
+      var whole = m % 60 === 0;
+      html += '<div class="tl-hour' + (whole ? '' : ' half') + '" style="top:' + y(m) + 'px">' +
+        (whole ? '<b>' + S.toHHMM(m) + '</b>' : '') + '</div>';
+    }
+
+    gaps(d.blocks, 15).forEach(function (g) {
+      var h = (g.to - g.from) * PX_PER_MIN;
+      html += '<div class="tl-gap" style="top:' + y(g.from) + 'px;height:' + h + 'px">' +
+        (h > 26 ? '<span>' + S.fmtDur(g.to - g.from) + ' unplanned</span>' : '') + '</div>';
+    });
+
+    sorted(d.blocks).forEach(function (b) {
+      var s = S.toMin(b.start), e = S.toMin(b.end), h = (e - s) * PX_PER_MIN;
+      var live = isToday && nowM >= s && nowM < e && !b.done && !b.missed;
+      var cls = 'tl-block' + (b.done ? ' is-done' : '') + (b.missed ? ' is-missed' : '') +
+        (live ? ' is-live' : '') + (h < 34 ? ' tiny' : '');
+      var c = 'var(--c-' + (CATS[b.cat] ? b.cat : 'admin') + ')';
+      html += '<button class="' + cls + '" data-block="' + b.id + '" style="top:' + y(s) +
+        'px;height:' + Math.max(20, h - 2) + 'px;border-color:' + c + '55;background:' + c +
+        '12;color:' + c + '">' +
+        '<span class="tl-title">' + S.esc(b.title) + '</span>' +
+        '<span class="tl-meta">' + b.start + '–' + b.end + ' · ' + S.fmtDur(e - s) +
+        (b.strict ? '' : ' · loose') + '</span></button>';
+    });
+
+    if (isToday && nowM >= r.from && nowM <= r.to) {
+      html += '<div class="tl-now" style="top:' + y(nowM) + 'px"><b>' + S.toHHMM(nowM) + '</b></div>';
+    }
+
+    host.style.height = H + 'px';
+    host.innerHTML = html;
+  }
+
+  function scrollToNow() {
+    var d = S.day(viewDay);
+    if (viewDay !== S.today() || !d.blocks.length) return;
+    var r = dayRange(d.blocks, true, S.nowMin());
+    var box = document.getElementById('timeline-scroll');
+    box.scrollTop = Math.max(0, (S.nowMin() - r.from) * PX_PER_MIN - box.clientHeight * 0.35);
+  }
+
+  /* ---------- day audit ---------- */
+  function renderAudit() {
+    var d = S.day(viewDay);
+    var st = dayStats(d.blocks);
+    var host = document.getElementById('day-stats');
+    if (!st.total) { host.innerHTML = AM.ui.emptyState('Nothing planned, so nothing to audit.'); return; }
+
+    var deep = d.blocks.filter(function (b) { return b.cat === 'deep'; })
+      .reduce(function (s, b) { return s + (S.toMin(b.end) - S.toMin(b.start)); }, 0);
+    var total = st.plannedMinutes + st.unplannedMinutes;
+    var other = st.plannedMinutes - deep - st.trashMinutes;
+    var pct = function (v) { return total ? (v / total * 100) : 0; };
+
+    host.innerHTML =
+      '<div class="ratio">' +
+        '<i style="width:' + pct(deep) + '%;background:var(--c-deep)"></i>' +
+        '<i style="width:' + pct(other) + '%;background:var(--rule-2)"></i>' +
+        '<i style="width:' + pct(st.trashMinutes) + '%;background:var(--c-trash)"></i>' +
+        '<i style="width:' + pct(st.unplannedMinutes) + '%;background:repeating-linear-gradient(-45deg,#fff,#fff 3px,#f0b9c3 3px,#f0b9c3 6px)"></i>' +
+      '</div>' +
+      '<p class="ph-note" style="margin-bottom:10px">deep · other · low value · unplanned</p>' +
+      '<div class="audit">' +
+        auditRow('Blocks closed', st.done + ' / ' + st.total) +
+        auditRow('Strict rate', Math.round(st.rate * 100) + '%') +
+        auditRow('Deep work', S.fmtDur(deep)) +
+        auditRow('Low value', S.fmtDur(st.trashMinutes), st.trashMinutes > 60) +
+        auditRow('Unplanned', S.fmtDur(st.unplannedMinutes), st.unplannedMinutes > 60) +
+        (st.missed ? auditRow('Missed', String(st.missed), true) : '') +
+      '</div>';
+  }
+
+  function auditRow(label, value, warn) {
+    return '<div class="audit-row' + (warn ? ' warn' : '') + '"><span>' + label + '</span><b>' + value + '</b></div>';
+  }
+
+  /* ---------- view bar ---------- */
+  function renderBar() {
+    var d = S.day(viewDay);
+    document.getElementById('day-label').textContent = S.prettyDay(viewDay);
+    document.getElementById('day-badge').innerHTML =
+      viewDay < S.today() ? '<span class="tag">Closed</span>'
+        : d.locked ? '<span class="tag tag-bad">Locked</span>' : '';
+
+    var acts = '';
+    if (viewDay >= S.today()) {
+      acts += '<button class="btn btn-ink" data-act="add">Add block</button>';
+      if (!d.locked) acts += '<button class="btn btn-quiet" data-act="lock">Lock the day</button>';
+      else if (!strictMode() || viewDay > S.today())
+        acts += '<button class="btn btn-quiet" data-act="unlock">Unlock</button>';
+    }
+    document.getElementById('day-actions').innerHTML = acts;
+  }
+
+  /* ---------- templates ---------- */
+  function renderTemplates() {
+    document.getElementById('tpl-list').innerHTML = S.state.templates.length
+      ? S.state.templates.map(function (t) {
+          return '<div class="row"><div class="row-main"><div class="row-title">' + S.esc(t.name) + '</div>' +
+            '<div class="row-sub">' + t.blocks.length + ' blocks · ' + t.blocks[0].start + '–' +
+            t.blocks[t.blocks.length - 1].end + '</div></div><div class="row-actions">' +
+            '<button class="btn btn-quiet btn-sm" data-act="tpl-apply" data-id="' + t.id + '">Stamp</button>' +
+            '<button class="ibtn" data-act="tpl-del" data-id="' + t.id + '" aria-label="Delete">&times;</button>' +
+            '</div></div>';
+        }).join('')
+      : AM.ui.emptyState('No templates. Build a day you are happy with, then save it.');
+  }
+
+  function render() {
+    renderBar();
+    renderTimeline();
+    renderAudit();
+    renderTemplates();
+  }
+
+  /* ---------- drawers ---------- */
+  function openAddBlock() {
+    var d = S.day(viewDay);
+    var last = sorted(d.blocks)[d.blocks.length - 1];
+    var start = last ? last.end : '09:00';
+    var end = S.toHHMM(Math.min(1439, S.toMin(start) + 60));
+    var opts = Object.keys(CATS).map(function (k) {
+      return '<option value="' + k + '">' + CATS[k].label + '</option>';
+    }).join('');
+
+    AM.ui.drawer.open({
+      title: 'Add a block · ' + S.prettyDay(viewDay),
+      html:
+        AM.ui.field('What are you doing', '<input type="text" id="f-title" maxlength="80" placeholder="Deep work: the report">') +
+        '<div class="field-row">' +
+          AM.ui.field('Start', '<input type="time" id="f-start" value="' + start + '">') +
+          AM.ui.field('End', '<input type="time" id="f-end" value="' + end + '">') +
+        '</div>' +
+        AM.ui.field('Category', '<select id="f-cat">' + opts + '</select>') +
+        '<label class="check"><input type="checkbox" id="f-strict" checked>' +
+        '<span><b>Strict</b><span>Closes only inside its window. Missing it costs XP and your streak.</span></span></label>' +
+        '<button class="btn btn-ink btn-block" id="f-save" style="margin-top:18px">Add block</button>',
+      onMount: function (body) {
+        function submit() {
+          var err = addBlock(viewDay, {
+            title: body.querySelector('#f-title').value,
+            start: body.querySelector('#f-start').value,
+            end: body.querySelector('#f-end').value,
+            cat: body.querySelector('#f-cat').value,
+            strict: body.querySelector('#f-strict').checked
+          });
+          AM.ui.drawer.error(err);
+          if (!err) { AM.ui.drawer.close(); render(); AM.app.refresh(); }
+        }
+        body.querySelector('#f-save').addEventListener('click', submit);
+        body.querySelector('#f-title').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') submit();
+        });
+      }
+    });
+  }
+
+  function openBlock(id) {
+    var d = S.day(viewDay);
+    var b = d.blocks.filter(function (x) { return x.id === id; })[0];
+    if (!b) return;
+    var mins = S.toMin(b.end) - S.toMin(b.start);
+    var err = completionError(b, viewDay, S.nowMin(), grace(), strictMode());
+    var editable = isEditable(viewDay) && !b.done;
+
+    AM.ui.drawer.open({
+      title: b.title,
+      html:
+        '<div class="audit">' +
+          auditRow('Window', b.start + ' – ' + b.end) +
+          auditRow('Length', S.fmtDur(mins)) +
+          auditRow('Category', CATS[b.cat] ? CATS[b.cat].label : b.cat) +
+          auditRow('Mode', b.strict ? 'Strict' : 'Loose') +
+          auditRow('State', b.done ? 'Closed' : b.missed ? 'Missed' : 'Open', b.missed) +
+        '</div>' +
+        (b.done || b.missed ? '' :
+          '<button class="btn btn-good btn-block" id="b-done" style="margin-top:18px"' +
+          (err ? ' disabled' : '') + '>Mark it done</button>' +
+          (err ? '<p class="hint" style="margin-top:8px">' + S.esc(err) + '</p>' : '')) +
+        (editable ? '<button class="btn btn-quiet btn-block" id="b-del" style="margin-top:8px">Delete this block</button>' : '') +
+        (!editable && !b.done ? '<p class="hint" style="margin-top:14px">The day is locked. You cannot delete your way out of it.</p>' : ''),
+      onMount: function (body) {
+        var done = body.querySelector('#b-done');
+        if (done) done.addEventListener('click', function () {
+          var e2 = markDone(viewDay, id);
+          if (e2) AM.ui.toast('info', 'Refused', e2);
+          AM.ui.drawer.close(); render(); AM.app.refresh();
+        });
+        var del = body.querySelector('#b-del');
+        if (del) del.addEventListener('click', function () {
+          AM.ui.confirm('Delete this block?', 'It disappears from the day with no record.', 'Delete')
+            .then(function (yes) {
+              if (!yes) return;
+              var e3 = removeBlock(viewDay, id);
+              if (e3) AM.ui.toast('info', 'Refused', e3);
+              AM.ui.drawer.close(); render(); AM.app.refresh();
+            });
+        });
+      }
+    });
+  }
+
+  function openSaveTemplate() {
+    AM.ui.drawer.open({
+      title: 'Save this day as a template',
+      html: AM.ui.field('Template name', '<input type="text" id="t-name" maxlength="40" placeholder="Weekday">',
+              'Stamp it onto any future day in one click.') +
+            '<button class="btn btn-ink btn-block" id="t-save">Save template</button>',
+      onMount: function (body) {
+        body.querySelector('#t-save').addEventListener('click', function () {
+          var err = saveTemplate(body.querySelector('#t-name').value, viewDay);
+          AM.ui.drawer.error(err);
+          if (!err) { AM.ui.drawer.close(); render(); AM.ui.toast('win', 'Template saved', 'Stamp it onto any future day.'); }
+        });
+      }
+    });
   }
 
   /* ---------- wiring ---------- */
+  function go(delta) {
+    viewDay = delta === 0 ? S.today() : S.shiftKey(viewDay, delta);
+    render();
+    if (viewDay === S.today()) scrollToNow();
+  }
+
   function init() {
-    document.getElementById('sched-prev').addEventListener('click', function () {
-      viewDay = S.shiftKey(viewDay, -1); render();
-    });
-    document.getElementById('sched-next').addEventListener('click', function () {
-      viewDay = S.shiftKey(viewDay, 1); render();
-    });
-    document.getElementById('sched-today').addEventListener('click', function () {
-      viewDay = S.today(); render();
-    });
+    document.getElementById('day-prev').addEventListener('click', function () { go(-1); });
+    document.getElementById('day-next').addEventListener('click', function () { go(1); });
+    document.getElementById('day-today').addEventListener('click', function () { go(0); });
+    document.getElementById('tpl-save').addEventListener('click', openSaveTemplate);
 
-    document.getElementById('blk-add').addEventListener('click', function () {
-      var err = addBlock(viewDay, {
-        title: document.getElementById('blk-title').value,
-        start: document.getElementById('blk-start').value,
-        end: document.getElementById('blk-end').value,
-        cat: document.getElementById('blk-cat').value,
-        strict: document.getElementById('blk-strict').checked
-      });
-      showErr('blk-err', err);
-      if (!err) {
-        var end = document.getElementById('blk-end').value;
-        document.getElementById('blk-title').value = '';
-        document.getElementById('blk-start').value = end;           // chain the next block on
-        document.getElementById('blk-end').value = S.toHHMM(S.toMin(end) + 60);
-        render(); AM.app.refresh();
-      }
-    });
-
-    document.getElementById('sched-actions').addEventListener('click', function (e) {
+    document.getElementById('day-actions').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.act === 'add') return openAddBlock();
       if (b.dataset.act === 'lock') {
-        if (confirm('Lock ' + S.prettyDay(viewDay) + '? While strict mode is on you will not be able to edit or delete these blocks.')) {
-          lockDay(viewDay); render();
-        }
+        AM.ui.confirm('Lock ' + S.prettyDay(viewDay) + '?',
+          'While strict mode is on you will not be able to edit or delete these blocks. You can still add.',
+          'Lock the day').then(function (yes) { if (yes) { lockDay(viewDay); render(); } });
       }
       if (b.dataset.act === 'unlock') { unlockDay(viewDay); render(); }
     });
 
-    document.getElementById('sched-list').addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      var err = null;
-      if (b.dataset.act === 'done') err = markDone(viewDay, b.dataset.id);
-      if (b.dataset.act === 'del') err = removeBlock(viewDay, b.dataset.id);
-      if (err) AM.app.toast('info', 'REFUSED', err);
-      render(); AM.app.refresh();
-    });
-
-    document.getElementById('tpl-save').addEventListener('click', function () {
-      var name = document.getElementById('tpl-name').value;
-      var err = saveTemplate(name, viewDay);
-      if (err) AM.app.toast('info', 'NOT SAVED', err);
-      else { document.getElementById('tpl-name').value = ''; AM.app.toast('win', 'TEMPLATE SAVED', 'Stamp it onto any future day.'); }
-      render();
+    document.getElementById('timeline').addEventListener('click', function (e) {
+      var b = e.target.closest('.tl-block'); if (b) openBlock(b.dataset.block);
     });
 
     document.getElementById('tpl-list').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.act === 'tpl-apply') {
         var msg = applyTemplate(b.dataset.id, viewDay);
-        if (msg) AM.app.toast('info', 'STAMPED', msg);
+        if (msg) AM.ui.toast('info', 'Stamped', msg);
+        render(); AM.app.refresh();
       }
-      if (b.dataset.act === 'tpl-del') deleteTemplate(b.dataset.id);
-      render(); AM.app.refresh();
+      if (b.dataset.act === 'tpl-del') { deleteTemplate(b.dataset.id); render(); }
     });
   }
 
-  function showErr(id, msg) {
-    var el = document.getElementById(id);
-    el.hidden = !msg; el.textContent = msg || '';
-  }
-
   AM.schedule = {
-    init: init, render: render, sweep: sweep, settleDay: settleDay,
+    init: init, render: render, sweep: sweep, settleDay: settleDay, scrollToNow: scrollToNow,
     addBlock: addBlock, removeBlock: removeBlock, markDone: markDone,
     lockDay: lockDay, unlockDay: unlockDay, isEditable: isEditable,
     currentBlock: currentBlock, nextBlock: nextBlock,
     validate: validate, overlaps: overlaps, unplannedMinutes: unplannedMinutes,
     dayStats: dayStats, completionError: completionError, sorted: sorted,
+    dayRange: dayRange, gaps: gaps,
     saveTemplate: saveTemplate, applyTemplate: applyTemplate,
     CATS: CATS,
     setViewDay: function (k) { viewDay = k; },

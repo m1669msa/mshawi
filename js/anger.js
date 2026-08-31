@@ -65,7 +65,7 @@
     AM.app.refresh();
   }
 
-  function beep(f) { if (AM.app && AM.app.beep) AM.app.beep(f, 0.09); }
+  function beep(f) { AM.ui.beep(f, 0.09); }
 
   /* ---------- stage 0: intake ---------- */
   function stageIntake() {
@@ -79,7 +79,7 @@
       '<div class="chips" id="trig-chips">' +
         TRIGGERS.map(function (t) { return '<button class="chip" data-t="' + S.esc(t) + '">' + S.esc(t) + '</button>'; }).join('') +
       '</div>' +
-      '<button class="btn btn-danger btn-block" id="to-lock" disabled>LOCK ME IN FOR ' + LOCK_SECONDS + ' SECONDS</button>' +
+      '<button class="btn btn-alarm btn-block" id="to-lock" disabled>Lock me in for ' + LOCK_SECONDS + ' seconds</button>' +
       '<button class="escape" id="sos-bail">I am not safe right now — let me out</button>';
 
     var range = document.getElementById('pre-range');
@@ -158,7 +158,7 @@
       '<h2>things you can ' + s.verb + '</h2>' +
       '<p class="small muted">' + s.hint + ' Type each one — this only works if you actually look.</p>' +
       '<div class="ground-inputs">' + fields + '</div>' +
-      '<button class="btn btn-primary btn-block" id="gnd-next" disabled>NEXT</button>' +
+      '<button class="btn btn-ink btn-block" id="gnd-next" disabled>Next</button>' +
       '<button class="escape" id="gnd-quit">Abandon the procedure (costs you)</button>';
 
     var inputs = Array.prototype.slice.call(document.querySelectorAll('.gnd'));
@@ -179,7 +179,7 @@
       belief: '', cost: '', action: null, completed: false
     });
     S.save();
-    AM.app.toast('roast', 'ABANDONED', 'You started it and walked out at the first bit of effort. That is exactly how the anger keeps winning.');
+    AM.ui.toast('roast', 'Abandoned', 'You started it and walked out at the first bit of effort. That is exactly how the anger keeps winning.');
     close();
   }
 
@@ -192,7 +192,7 @@
       '<div class="slider-val" id="post-val">' + session.pre + '</div>' +
       '<input type="range" id="post-range" min="1" max="10" step="1" value="' + session.pre + '">' +
       '<p class="small muted">Be honest. A fake number makes the whole log useless to you.</p>' +
-      '<button class="btn btn-primary btn-block" id="to-think">CONTINUE</button>';
+      '<button class="btn btn-ink btn-block" id="to-think">Continue</button>';
     var range = document.getElementById('post-range');
     range.addEventListener('input', function () {
       document.getElementById('post-val').textContent = range.value;
@@ -217,7 +217,7 @@
       '<div class="chips" id="act-chips">' +
         ACTIONS.map(function (a) { return '<button class="chip" data-a="' + a.id + '">' + S.esc(a.label) + '</button>'; }).join('') +
       '</div>' +
-      '<button class="btn btn-good btn-block" id="to-done" disabled>FINISH</button>' +
+      '<button class="btn btn-good btn-block" id="to-done" disabled>Finish</button>' +
       '<button class="escape" id="skip-write">Finish without writing</button>';
 
     var b = document.getElementById('q-belief'), c = document.getElementById('q-cost');
@@ -268,12 +268,12 @@
 
     var pre = session.pre, post = session.post;
     inner().innerHTML =
-      '<div class="sos-step">DONE</div>' +
+      '<div class="sos-step">COMPLETE</div>' +
       '<div class="delta-big ' + (drop > 0 ? 'xp-up' : '') + '">' + pre + ' &rarr; ' + post + '</div>' +
       '<h2>' + (drop >= 3 ? 'That is a real drop.' : drop > 0 ? 'It moved. Take it.' : 'It did not move — but you did not act on it either.') + '</h2>' +
       '<p>' + S.esc(drop > 0 ? AM.roast.calmWin() : 'Stay out of the conversation that started this. Run it again in ten minutes if it climbs.') + '</p>' +
       (paid ? '' : '<p class="small muted">Daily cap reached — this one is logged but pays no XP. Three paid sessions a day, so the reward cannot be farmed.</p>') +
-      '<button class="btn btn-primary btn-block" id="sos-close">CLOSE</button>';
+      '<button class="btn btn-ink btn-block" id="sos-close">Close</button>';
     document.getElementById('sos-close').addEventListener('click', close);
   }
 
@@ -315,44 +315,49 @@
   function render() {
     var st = stats();
     document.getElementById('anger-stats').innerHTML =
-      stat(st.completed, 'Sessions') +
-      stat(st.avgDrop.toFixed(1), 'Avg drop') +
-      stat(Math.round(st.winRate * 100) + '%', 'Drops of 3+') +
-      stat(st.abandoned, 'Abandoned');
+      AM.ui.tile(st.completed, 'sessions') +
+      AM.ui.tile(st.avgDrop.toFixed(1), 'avg drop') +
+      AM.ui.tile(Math.round(st.winRate * 100) + '%', 'drops of 3+') +
+      AM.ui.tile(st.abandoned, 'walked out', st.abandoned > 0);
 
     var tr = triggerRanking();
+    var top = tr.length ? tr[0].count : 1;
     document.getElementById('anger-triggers').innerHTML = tr.length
-      ? tr.map(function (t) {
-          return '<div class="item"><div class="item-main"><div class="item-title">' + S.esc(t.name) + '</div>' +
-            '<div class="item-sub">' + t.count + ' episode' + (t.count > 1 ? 's' : '') +
-            ' &middot; avg intensity ' + t.avg.toFixed(1) + '</div></div></div>';
+      ? tr.slice(0, 6).map(function (t) {
+          return '<div class="row"><div class="row-main">' +
+            '<div class="row-title">' + S.esc(t.name) + '</div>' +
+            '<div class="meter-bar" style="--pc:var(--alarm);margin-top:6px"><i style="width:' +
+              Math.round(t.count / top * 100) + '%"></i></div>' +
+            '<div class="row-sub">' + t.count + ' episode' + (t.count > 1 ? 's' : '') +
+            ' · avg intensity ' + t.avg.toFixed(1) + '</div></div></div>';
         }).join('')
-      : '<div class="empty">Nothing logged yet. Run the procedure once and this fills in.</div>';
+      : AM.ui.emptyState('Nothing logged yet. Run the procedure once and your pattern appears here.');
 
     var h = hourHistogram(), max = Math.max.apply(null, h) || 1;
     document.getElementById('anger-hours').innerHTML =
       '<div class="hours">' + h.map(function (v, i) {
-        return '<i class="' + (v === max && v > 0 ? 'hot' : '') + '" style="height:' + (v / max * 100) + '%" title="' +
-          S.pad(i) + ':00 — ' + v + ' episode' + (v === 1 ? '' : 's') + '"></i>';
+        return '<i class="' + (v === max && v > 0 ? 'hot' : '') + '" style="height:' +
+          Math.max(2, v / max * 100) + '%" title="' + S.pad(i) + ':00 — ' + v +
+          ' episode' + (v === 1 ? '' : 's') + '"></i>';
       }).join('') + '</div>' +
       '<div class="hours-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>';
 
     document.getElementById('anger-log').innerHTML = S.state.angerLog.length
-      ? S.state.angerLog.slice(0, 12).map(function (e) {
-          var d = new Date(e.ts);
-          var head = e.completed
-            ? '<span class="pill ' + (e.pre - e.post >= 3 ? 'good' : '') + '">' + e.pre + ' → ' + e.post + '</span>'
-            : '<span class="pill bad">abandoned at ' + e.pre + '</span>';
-          return '<div class="item"><div class="item-main"><div class="item-title">' + head + ' ' +
-            S.esc(e.trigger || '') + '</div><div class="item-sub">' +
-            d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) +
-            '</div>' + (e.belief ? '<div class="goal-why">' + S.esc(e.belief) + '</div>' : '') + '</div></div>';
+      ? S.state.angerLog.slice(0, 10).map(function (e) {
+          var tag = e.completed
+            ? '<span class="tag ' + (e.pre - e.post >= 3 ? 'tag-good' : '') + '">' + e.pre + ' → ' + e.post + '</span>'
+            : '<span class="tag tag-bad">left at ' + e.pre + '</span>';
+          return '<div class="row"><span class="row-time">' +
+            new Date(e.ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) +
+            '</span><div class="row-main"><div class="row-title">' + tag + ' ' +
+            S.esc(e.trigger || '') + '</div>' +
+            (e.belief ? '<div class="row-sub" style="font-family:var(--sans);font-size:12.5px">' +
+              S.esc(e.belief) + '</div>' : '') +
+            '</div><span class="row-sub">' +
+            new Date(e.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) +
+            '</span></div>';
         }).join('')
-      : '<div class="empty">No sessions yet.</div>';
-  }
-
-  function stat(v, l) {
-    return '<div class="stat"><b>' + v + '</b><span class="lbl">' + l + '</span></div>';
+      : AM.ui.emptyState('No sessions yet.');
   }
 
   AM.anger = {

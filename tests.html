@@ -7,21 +7,24 @@
 <link rel="stylesheet" href="styles.css">
 <style>
   body{padding:20px;max-width:820px;margin:0 auto}
-  .t{padding:7px 10px;border-left:3px solid var(--good);background:var(--card);margin-bottom:4px;
-     border-radius:0 8px 8px 0;font-size:13.5px;font-family:var(--mono)}
-  .t.fail{border-left-color:var(--bad);background:rgba(244,63,94,.1)}
-  .t .why{color:var(--fg3);font-size:12px}
-  #head{font-size:26px;font-weight:800;margin:14px 0 18px}
-  .grp{font-size:11px;letter-spacing:.14em;color:var(--fg3);font-weight:800;margin:20px 0 8px}
+  .t{padding:7px 11px;border-left:3px solid var(--good);background:var(--panel);margin-bottom:3px;
+     border-radius:0 6px 6px 0;font-size:13px;font-family:var(--mono);border:1px solid var(--rule);
+     border-left-width:3px}
+  .t.fail{border-left-color:var(--alarm);background:var(--alarm-soft)}
+  .t .why{color:var(--ink-3);font-size:11.5px}
+  #head{font-size:24px;font-weight:600;margin:14px 0 18px;font-family:var(--mono)}
+  .grp{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--ink-3);
+       font-weight:600;margin:22px 0 8px}
 </style>
 </head>
 <body>
 <h1 style="font-size:18px">Al-Moaleg — logic tests</h1>
-<p class="muted small">Pure-logic assertions. Storage is stubbed out, so running this never touches your real data.</p>
+<p class="hint">Pure-logic assertions. Storage is stubbed out, so running this never touches your real data.</p>
 <div id="head">running…</div>
 <div id="out"></div>
 
 <script src="js/store.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/xp.js"></script>
 <script src="js/roast.js"></script>
 <script src="js/anger.js"></script>
@@ -34,7 +37,15 @@
 
   // Isolate completely: never write to localStorage, never touch the UI.
   S.save = function () {};
-  AM.app = { toast: function () {}, beep: function () {}, notify: function () {}, refresh: function () {} };
+  var noop = function () {}, str = function () { return ''; };
+  AM.app = { toast: noop, beep: noop, notify: noop, refresh: noop, show: noop };
+  AM.ui = {
+    init: noop, toast: noop, beep: noop, notify: noop,
+    drawer: { open: noop, close: noop, isOpen: function () { return false; }, error: noop },
+    confirm: function () { return Promise.resolve(false); },
+    confirmIsOpen: function () { return false; }, confirmClose: noop,
+    tile: str, emptyState: str, field: str
+  };
 
   var pass = 0, fail = 0, out = document.getElementById('out');
 
@@ -321,7 +332,7 @@
   S.reset();
   var head = document.getElementById('head');
   head.textContent = pass + ' passed · ' + fail + ' failed';
-  head.style.color = fail ? 'var(--bad)' : 'var(--good)';
+  head.style.color = fail ? 'var(--alarm)' : 'var(--good)';
   document.title = (fail ? '✗ ' : '✓ ') + pass + '/' + (pass + fail) + ' — Al-Moaleg tests';
 })();
 </script>

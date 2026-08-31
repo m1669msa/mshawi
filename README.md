@@ -37,6 +37,28 @@ source stays readable and `tests.html` can load the modules on their own.
 
 ---
 
+## The interface
+
+Light throughout, built as a **clinical chart**: paper ground, hairline rules, monospaced numbers,
+and one alarm red reserved for things that are actually wrong. Type is Archivo for the interface
+and IBM Plex Mono for every time, count and label.
+
+It is not one scrolling column. A fixed rail on the left holds the five screens (it becomes a
+bottom bar on a phone), and each screen is laid out for what it is:
+
+- **Now** — one hero that answers *what am I supposed to be doing*, with progress, the rest of
+  today, what is due and the running record beside it in a second column.
+- **Day** — a real time axis, not a list. Blocks sit at their actual position and length, so an
+  unplanned gap is visible as hatched empty space instead of a number in a summary. A red now-line
+  sweeps across it.
+- **Goals** — the list on the left, the selected goal on the right.
+- **Rewards** — a grid of cards, each showing how close you are to affording it.
+
+Every form — add a block, new goal, new task, new reward, settings — opens in a drawer that slides
+in from the right (a bottom sheet on a phone), so no screen carries a permanently expanded form.
+
+---
+
 ## 1. Anger — the procedure
 
 The red **STOP ANGER** button is on every screen. Double-tapping `Esc` opens it too. It runs a
@@ -74,8 +96,9 @@ Build the day out of time blocks. Then it enforces itself:
   honestly, so you can see the trash-to-deep-work ratio.
 - **Templates** save a day you are happy with and stamp it onto any future day.
 
-The live strip shows the current block with a progress bar and the seconds remaining, plus what
-is next. Block boundaries beep and (optionally) fire a desktop notification.
+Tapping a block opens its detail: window, length, state, and whatever actions are still legal on
+it. The day audit beside the axis breaks the hours into deep work, other, low value and unplanned
+as one proportional bar. Block boundaries beep and (optionally) fire a desktop notification.
 
 A day with **nothing planned at all** resets the TIME streak. It costs no XP — but it does not pass.
 
@@ -156,6 +179,7 @@ index.html        one page, all views
 styles.css        dark theme, one accent colour per pillar
 tests.html        127 dependency-free logic assertions
 js/store.js       state shape, persistence, date and time helpers
+js/ui.js          toasts, the drawer every form lives in, confirm, sound
 js/xp.js          the economy: awards, penalties, levels, ranks, streaks
 js/roast.js       the three roast tiers
 js/anger.js       the SOS state machine and its analytics

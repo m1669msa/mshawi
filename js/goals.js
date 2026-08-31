@@ -5,6 +5,8 @@
   var S = AM.store;
 
   var WEIGHTS = { 1: 'Small', 3: 'Real', 5: 'Heavy' };
+  var selectedId = null;
+  var filter = 'active';
 
   function goals() { return S.state.goals; }
   function active() { return goals().filter(function (g) { return !g.archived && !g.completedAt; }); }
@@ -52,9 +54,9 @@
     t.done = true; t.doneAt = Date.now(); t.settled = true;
     AM.xp.award('taskDone', t.weight, 'Task done: ' + t.title);
     S.save();
-    AM.app.toast('win', 'TASK CLOSED', AM.roast.praise());
+    AM.ui.toast('win', 'TASK CLOSED', AM.roast.praise());
     if (g.tasks.length && g.tasks.every(function (x) { return x.done; })) {
-      AM.app.toast('win', 'GOAL READY', 'Every task under "' + g.title + '" is closed. Go finish the goal.');
+      AM.ui.toast('win', 'GOAL READY', 'Every task under "' + g.title + '" is closed. Go finish the goal.');
     }
     return null;
   }
@@ -77,7 +79,7 @@
     g.completedAt = Date.now(); g.settled = true;
     AM.xp.award('goalDone', 1, 'GOAL COMPLETED: ' + g.title);
     S.save();
-    AM.app.toast('win', 'GOAL COMPLETED', '"' + g.title + '" is done. That is the one that counts.');
+    AM.ui.toast('win', 'GOAL COMPLETED', '"' + g.title + '" is done. That is the one that counts.');
   }
 
   function archiveGoal(goalId) {
@@ -133,100 +135,195 @@
     return hit;
   }
 
-  /* ---------- render ---------- */
-  function render() {
-    var list = goals().filter(function (g) { return !g.archived && !g.completedAt; });
-    document.getElementById('goal-list').innerHTML = list.length
-      ? list.map(card).join('')
-      : '<div class="card"><div class="empty">No goals yet. Write one above — the app cannot push you toward nothing.</div></div>';
-
-    var arch = goals().filter(function (g) { return g.archived || g.completedAt; });
-    document.getElementById('goal-archive-card').hidden = !arch.length;
-    document.getElementById('goal-archive').innerHTML = arch.map(function (g) {
-      return '<div class="item ' + (g.completedAt ? 'done' : '') + '"><div class="item-main">' +
-        '<div class="item-title">' + S.esc(g.title) + '</div><div class="item-sub">' +
-        (g.completedAt ? 'completed ' + new Date(g.completedAt).toLocaleDateString() : 'abandoned') +
-        '</div></div></div>';
-    }).join('');
+  /* ---------- render: a list on the left, the selected goal on the right ---------- */
+  function visible() {
+    return goals().filter(function (g) {
+      var closed = g.archived || g.completedAt;
+      return filter === 'archive' ? closed : !closed;
+    });
   }
 
-  function card(g) {
+  function ensureSelection() {
+    var list = visible();
+    if (!list.length) { selectedId = null; return; }
+    if (!list.some(function (g) { return g.id === selectedId; })) selectedId = list[0].id;
+  }
+
+  function render() {
+    ensureSelection();
+    renderList();
+    renderDetail();
+  }
+
+  function renderList() {
+    var list = visible();
+    document.getElementById('goal-list').className = 'glist';
+    document.getElementById('goal-list').innerHTML = list.length
+      ? list.map(function (g) {
+          var p = progress(g);
+          var left = S.daysBetween(S.today(), g.deadline);
+          var late = left < 0 && !g.completedAt && !g.archived;
+          return '<button class="gitem' + (g.id === selectedId ? ' is-on' : '') + '" data-goal="' + g.id + '">' +
+            '<div class="gitem-title">' + S.esc(g.title) + '</div>' +
+            '<div class="gitem-meta"><span class="gitem-bar"><i style="width:' + Math.round(p * 100) + '%"></i></span>' +
+            '<span class="gitem-pct">' + Math.round(p * 100) + '%</span></div>' +
+            '<div class="gitem-due' + (late ? ' late' : '') + '">' +
+              (g.completedAt ? 'completed ' + S.dayKey(new Date(g.completedAt))
+                : g.archived ? 'abandoned'
+                : late ? Math.abs(left) + 'd overdue'
+                : left === 0 ? 'due today' : left + 'd left') +
+            '</div></button>';
+        }).join('')
+      : AM.ui.emptyState(filter === 'archive'
+          ? 'Nothing archived yet.'
+          : 'No goals. The app cannot push you toward nothing — write one.');
+  }
+
+  function renderDetail() {
+    var host = document.getElementById('goal-detail');
+    var g = goals().filter(function (x) { return x.id === selectedId; })[0];
+    if (!g) {
+      host.innerHTML = AM.ui.emptyState('Pick a goal on the left, or create one.');
+      return;
+    }
+
     var p = progress(g);
-    var daysLeft = S.daysBetween(S.today(), g.deadline);
-    var late = daysLeft < 0;
-    var tasks = g.tasks.slice().sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
+    var left = S.daysBetween(S.today(), g.deadline);
+    var late = left < 0 && !g.completedAt && !g.archived;
+    var doneCount = g.tasks.filter(function (t) { return t.done; }).length;
+    var missedCount = g.tasks.filter(function (t) { return t.missed; }).length;
     var allDone = g.tasks.length && g.tasks.every(function (t) { return t.done; });
+    var open = !g.archived && !g.completedAt;
 
-    return '<div class="goal-card" data-goal="' + g.id + '">' +
-      '<div class="row-between"><h2 style="font-size:19px">' + S.esc(g.title) + '</h2>' +
-      '<span class="' + (late ? 'overdue' : 'muted') + ' small mono">' +
-        (late ? Math.abs(daysLeft) + 'd OVERDUE' : daysLeft === 0 ? 'DUE TODAY' : daysLeft + 'd left') +
-      '</span></div>' +
-      '<div class="goal-why">' + S.esc(g.why) + '</div>' +
-      '<div class="bar" style="--pc:var(--disc)"><i style="width:' + Math.round(p * 100) + '%"></i></div>' +
-      '<div class="pillar-foot"><span>' + Math.round(p * 100) + '% by weight</span><span>deadline ' + g.deadline + '</span></div>' +
+    var tasks = g.tasks.slice().sort(function (a, b) {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      return a.due < b.due ? -1 : a.due > b.due ? 1 : 0;
+    });
 
-      '<div style="margin-top:12px">' + (tasks.length
+    host.innerHTML =
+      '<div class="gd-head">' +
+        '<h2 class="gd-title">' + S.esc(g.title) + '</h2>' +
+        '<div class="gd-why">' + S.esc(g.why) + '</div>' +
+        '<div class="meter-bar" style="--pc:var(--disc)"><i style="width:' + Math.round(p * 100) + '%"></i></div>' +
+        '<div class="gd-stats">' +
+          gstat(Math.round(p * 100) + '%', 'by weight') +
+          gstat(doneCount + '/' + g.tasks.length, 'tasks') +
+          gstat(missedCount, 'missed') +
+          gstat('<span class="' + (late ? 'gd-late' : '') + '">' +
+            (g.completedAt ? 'done' : late ? Math.abs(left) + 'd late' : left + 'd') + '</span>',
+            g.completedAt ? 'status' : 'to deadline') +
+        '</div>' +
+        (open ? '<div class="gd-actions">' +
+          '<button class="btn btn-ink btn-sm" data-act="add-task">Add task</button>' +
+          (allDone ? '<button class="btn btn-good btn-sm" data-act="finish">Complete goal</button>' : '') +
+          '<button class="btn btn-quiet btn-sm" data-act="abandon">Abandon</button>' +
+        '</div>' : '') +
+      '</div>' +
+      (tasks.length
         ? tasks.map(function (t) {
-            var od = !t.done && !t.missed && t.due < S.today();
-            return '<div class="item ' + (t.done ? 'done' : '') + (t.missed ? ' missed' : '') + '">' +
-              '<div class="item-main"><div class="item-title">' + S.esc(t.title) + '</div>' +
-              '<div class="item-sub' + (od ? ' overdue' : '') + '">' + t.due + ' · ' + WEIGHTS[t.weight] +
-              (t.missed ? ' · MISSED' : '') + '</div></div><div class="item-actions">' +
-              (!t.done && !t.missed ? '<button class="btn btn-good btn-sm" data-act="task-done" data-g="' + g.id + '" data-t="' + t.id + '">Done</button>' : '') +
-              (!t.done ? '<button class="btn btn-ghost btn-sm" data-act="task-del" data-g="' + g.id + '" data-t="' + t.id + '">&times;</button>' : '') +
+            var overdue = !t.done && !t.missed && t.due < S.today();
+            return '<div class="row' + (t.done ? ' is-done' : '') + '">' +
+              '<div class="row-main"><div class="row-title">' + S.esc(t.title) + '</div>' +
+              '<div class="row-sub">' + t.due + ' · ' + WEIGHTS[t.weight] +
+              (t.missed ? ' · <span class="down">missed</span>' : overdue ? ' · <span class="down">overdue</span>' : '') +
+              '</div></div><div class="row-actions">' +
+              (open && !t.done && !t.missed
+                ? '<button class="btn btn-good btn-sm" data-act="task-done" data-t="' + t.id + '">Done</button>' : '') +
+              (open && !t.done
+                ? '<button class="ibtn" data-act="task-del" data-t="' + t.id + '" aria-label="Delete">&times;</button>' : '') +
               '</div></div>';
           }).join('')
-        : '<div class="empty">No tasks. A goal with no tasks is a slogan.</div>') +
-      '</div>' +
+        : AM.ui.emptyState('No tasks yet. A goal with no tasks is a slogan.'));
+  }
 
-      '<div class="form-grid" style="margin-top:10px">' +
-        '<label class="wide">New task<input type="text" class="t-title" placeholder="What exactly gets done" maxlength="90"></label>' +
-        '<label>Due<input type="date" class="t-due" value="' + S.today() + '"></label>' +
-        '<label>Weight<select class="t-weight"><option value="1">Small</option><option value="3" selected>Real</option><option value="5">Heavy</option></select></label>' +
-      '</div>' +
-      '<div class="rowgap wrap">' +
-        '<button class="btn btn-primary btn-sm" data-act="task-add" data-g="' + g.id + '">Add task</button>' +
-        (allDone ? '<button class="btn btn-good btn-sm" data-act="goal-done" data-g="' + g.id + '">Complete goal</button>' : '') +
-        '<button class="btn btn-ghost btn-sm" data-act="goal-drop" data-g="' + g.id + '">Abandon</button>' +
-      '</div></div>';
+  function gstat(v, l) {
+    return '<div class="gd-stat"><b>' + v + '</b><span>' + l + '</span></div>';
+  }
+
+  /* ---------- drawers ---------- */
+  function openNewGoal() {
+    AM.ui.drawer.open({
+      title: 'New goal',
+      html:
+        AM.ui.field('The goal', '<input type="text" id="g-title" maxlength="90" placeholder="Ship the app">') +
+        AM.ui.field('Why does this matter', '<textarea id="g-why" rows="3" maxlength="240" placeholder="Because I am done starting things I never finish."></textarea>',
+          'Required. You will be shown this every time you miss a task under it.') +
+        AM.ui.field('Deadline', '<input type="date" id="g-deadline" value="' + S.shiftKey(S.today(), 30) + '">') +
+        '<button class="btn btn-ink btn-block" id="g-save" style="margin-top:6px">Create goal</button>',
+      onMount: function (body) {
+        body.querySelector('#g-save').addEventListener('click', function () {
+          var err = addGoal(body.querySelector('#g-title').value,
+                            body.querySelector('#g-why').value,
+                            body.querySelector('#g-deadline').value);
+          AM.ui.drawer.error(err);
+          if (!err) { selectedId = goals()[0].id; filter = 'active'; syncFilter(); AM.ui.drawer.close(); render(); AM.app.refresh(); }
+        });
+      }
+    });
+  }
+
+  function openNewTask(goalId) {
+    AM.ui.drawer.open({
+      title: 'New task',
+      html:
+        AM.ui.field('What exactly gets done', '<input type="text" id="t-title" maxlength="90" placeholder="Write the first draft">') +
+        AM.ui.field('Due', '<input type="date" id="t-due" value="' + S.today() + '">') +
+        AM.ui.field('Weight',
+          '<div class="chips" id="t-weight">' +
+            '<button class="chip" data-w="1">Small ×1</button>' +
+            '<button class="chip on" data-w="3">Real ×3</button>' +
+            '<button class="chip" data-w="5">Heavy ×5</button>' +
+          '</div>', 'Weight scales both the reward and the penalty.') +
+        '<button class="btn btn-ink btn-block" id="t-save" style="margin-top:6px">Add task</button>',
+      onMount: function (body) {
+        var weight = 3;
+        body.querySelector('#t-weight').addEventListener('click', function (e) {
+          var c = e.target.closest('.chip'); if (!c) return;
+          Array.prototype.forEach.call(this.children, function (x) { x.classList.remove('on'); });
+          c.classList.add('on'); weight = +c.dataset.w;
+        });
+        body.querySelector('#t-save').addEventListener('click', function () {
+          var err = addTask(goalId, body.querySelector('#t-title').value,
+                            body.querySelector('#t-due').value, weight);
+          AM.ui.drawer.error(err);
+          if (!err) { AM.ui.drawer.close(); render(); AM.app.refresh(); }
+        });
+      }
+    });
+  }
+
+  function syncFilter() {
+    Array.prototype.forEach.call(document.querySelectorAll('#goal-filter .seg-b'), function (b) {
+      b.classList.toggle('is-on', b.dataset.f === filter);
+    });
   }
 
   function init() {
-    document.getElementById('goal-deadline').value = S.shiftKey(S.today(), 30);
+    document.getElementById('new-goal').addEventListener('click', openNewGoal);
 
-    document.getElementById('goal-add').addEventListener('click', function () {
-      var err = addGoal(
-        document.getElementById('goal-title').value,
-        document.getElementById('goal-why').value,
-        document.getElementById('goal-deadline').value
-      );
-      var e = document.getElementById('goal-err');
-      e.hidden = !err; e.textContent = err || '';
-      if (!err) {
-        document.getElementById('goal-title').value = '';
-        document.getElementById('goal-why').value = '';
-        render(); AM.app.refresh();
-      }
+    document.getElementById('goal-filter').addEventListener('click', function (e) {
+      var b = e.target.closest('.seg-b'); if (!b) return;
+      filter = b.dataset.f; selectedId = null; syncFilter(); render();
     });
 
-    document.getElementById('goal-list').addEventListener('click', function (ev) {
-      var b = ev.target.closest('button'); if (!b) return;
-      var act = b.dataset.act, gid = b.dataset.g, err = null;
+    document.getElementById('goal-list').addEventListener('click', function (e) {
+      var b = e.target.closest('.gitem'); if (!b) return;
+      selectedId = b.dataset.goal; render();
+    });
 
-      if (act === 'task-add') {
-        var card = b.closest('.goal-card');
-        err = addTask(gid, card.querySelector('.t-title').value,
-          card.querySelector('.t-due').value, card.querySelector('.t-weight').value);
+    document.getElementById('goal-detail').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var act = b.dataset.act, err = null;
+      if (act === 'add-task') return openNewTask(selectedId);
+      if (act === 'task-done') err = completeTask(selectedId, b.dataset.t);
+      if (act === 'task-del') err = removeTask(selectedId, b.dataset.t);
+      if (act === 'finish') completeGoal(selectedId);
+      if (act === 'abandon') {
+        return AM.ui.confirm('Abandon this goal?',
+          'It moves to the archive as unfinished. Nothing is deleted.', 'Abandon')
+          .then(function (yes) { if (yes) { archiveGoal(selectedId); selectedId = null; render(); AM.app.refresh(); } });
       }
-      if (act === 'task-done') err = completeTask(gid, b.dataset.t);
-      if (act === 'task-del') err = removeTask(gid, b.dataset.t);
-      if (act === 'goal-done') completeGoal(gid);
-      if (act === 'goal-drop') {
-        if (!confirm('Abandon this goal? It goes to the archive as unfinished.')) return;
-        archiveGoal(gid);
-      }
-      if (err) AM.app.toast('info', 'REFUSED', err);
+      if (err) AM.ui.toast('info', 'Refused', err);
       render(); AM.app.refresh();
     });
   }
@@ -237,6 +334,7 @@
     completeGoal: completeGoal, archiveGoal: archiveGoal,
     progress: progress, dueOn: dueOn, allTasks: allTasks, active: active,
     settleDay: settleDay, settleGoalDeadlines: settleGoalDeadlines,
+    select: function (id) { selectedId = id; filter = 'active'; syncFilter(); },
     WEIGHTS: WEIGHTS
   };
 })(window.AM);

@@ -28,7 +28,7 @@
     if (S.state.redemptions.length > 100) S.state.redemptions.length = 100;
     S.logEvent('reward', r.pillar === 'any' ? null : r.pillar, 'Redeemed: ' + r.name, -r.cost);
     S.save();
-    AM.app.toast('win', 'REDEEMED', '"' + r.name + '" — you paid for it. Take it without guilt, that was the deal.');
+    AM.ui.toast('win', 'REDEEMED', '"' + r.name + '" — you paid for it. Take it without guilt, that was the deal.');
     return null;
   }
 
@@ -36,60 +36,90 @@
     return r.pillar === 'any' ? AM.xp.totalBank() >= r.cost : S.state.pillars[r.pillar].bank >= r.cost;
   }
 
+  function bankFor(r) {
+    return r.pillar === 'any' ? AM.xp.totalBank() : S.state.pillars[r.pillar].bank;
+  }
+
   function render() {
-    document.getElementById('reward-banks').innerHTML =
+    document.getElementById('rw-banks').innerHTML =
       AM.xp.PILLARS.map(function (p) {
         var m = AM.xp.META[p];
-        return '<div class="stat"><b style="color:' + m.color + '">' + S.state.pillars[p].bank + '</b>' +
-          '<span class="lbl">' + m.name + '</span></div>';
+        return '<div class="bank" style="--bc:' + m.color + '"><b>' + S.state.pillars[p].bank +
+          '</b><span>' + m.name + '</span></div>';
       }).join('') +
-      '<div class="stat"><b>' + AM.xp.totalBank() + '</b><span class="lbl">Total</span></div>';
+      '<div class="bank" style="--bc:var(--ink)"><b>' + AM.xp.totalBank() + '</b><span>total</span></div>';
 
-    document.getElementById('reward-list').innerHTML = S.state.rewards.length
+    document.getElementById('rw-grid').innerHTML = S.state.rewards.length
       ? S.state.rewards.map(function (r) {
-          var ok = affordable(r);
-          var label = r.pillar === 'any' ? 'any bank' : AM.xp.META[r.pillar].name;
-          return '<div class="item"><div class="item-main"><div class="item-title">' + S.esc(r.name) + '</div>' +
-            '<div class="item-sub">' + r.cost + ' from ' + label +
-            (r.redeemed ? ' · taken ' + r.redeemed + '×' : '') + '</div></div>' +
-            '<div class="item-actions">' +
-            '<button class="btn ' + (ok ? 'btn-good' : 'btn-ghost') + ' btn-sm" data-act="redeem" data-id="' + r.id + '"' +
-              (ok ? '' : ' disabled') + '>' + (ok ? 'Redeem' : 'Locked') + '</button>' +
-            '<button class="btn btn-ghost btn-sm" data-act="rw-del" data-id="' + r.id + '">&times;</button>' +
+          var have = bankFor(r), ok = have >= r.cost;
+          var label = r.pillar === 'any' ? 'any bank' : AM.xp.META[r.pillar].name.toLowerCase();
+          return '<div class="rcard' + (ok ? '' : ' locked') + '">' +
+            '<div class="rcard-name">' + S.esc(r.name) + '</div>' +
+            '<div class="rcard-cost">' + r.cost + '<small>' + label + '</small></div>' +
+            '<div class="rcard-prog"><i style="width:' + Math.min(100, Math.round(have / r.cost * 100)) + '%"></i></div>' +
+            '<div class="row-sub">' + (ok ? 'unlocked' : (r.cost - have) + ' to go') +
+              (r.redeemed ? ' · taken ' + r.redeemed + '×' : '') + '</div>' +
+            '<div class="rcard-foot">' +
+              '<button class="btn ' + (ok ? 'btn-good' : 'btn-quiet') + ' btn-sm" data-act="redeem" data-id="' +
+                r.id + '"' + (ok ? '' : ' disabled') + '>' + (ok ? 'Redeem' : 'Locked') + '</button>' +
+              '<button class="ibtn" data-act="del" data-id="' + r.id + '" aria-label="Delete">&times;</button>' +
             '</div></div>';
         }).join('')
-      : '<div class="empty">No rewards defined. Add something you actually want.</div>';
+      : '<div class="rcard" style="grid-column:1/-1">' +
+        AM.ui.emptyState('No rewards yet. Add something you actually want — only you know what that is.') +
+        '</div>';
 
-    document.getElementById('reward-history').innerHTML = S.state.redemptions.length
-      ? S.state.redemptions.slice(0, 15).map(function (h) {
+    document.getElementById('rw-history').innerHTML = S.state.redemptions.length
+      ? S.state.redemptions.slice(0, 20).map(function (h) {
           return '<div class="feed-row"><span class="feed-ts">' +
             new Date(h.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) +
-            '</span><span style="flex:1">' + S.esc(h.name) + '</span>' +
-            '<span class="feed-xp xp-down">-' + h.cost + '</span></div>';
+            '</span><span class="feed-txt">' + S.esc(h.name) + '</span>' +
+            '<span class="feed-xp down">-' + h.cost + '</span></div>';
         }).join('')
-      : '<div class="empty">Nothing redeemed yet.</div>';
+      : AM.ui.emptyState('Nothing redeemed yet.');
+  }
+
+  function openNewReward() {
+    AM.ui.drawer.open({
+      title: 'New reward',
+      html:
+        AM.ui.field('The reward', '<input type="text" id="r-name" maxlength="70" placeholder="A full evening off, no plans">') +
+        AM.ui.field('Cost', '<input type="number" id="r-cost" value="150" min="10" max="9999" step="10">',
+          'Price it honestly. Too cheap and it stops meaning anything.') +
+        AM.ui.field('Paid from',
+          '<select id="r-pillar"><option value="any">Any bank</option>' +
+          AM.xp.PILLARS.map(function (p) {
+            return '<option value="' + p + '">' + AM.xp.META[p].name + ' only</option>';
+          }).join('') + '</select>',
+          'Tie a reward to one pillar to force progress where you need it.') +
+        '<button class="btn btn-ink btn-block" id="r-save" style="margin-top:6px">Add reward</button>',
+      onMount: function (body) {
+        body.querySelector('#r-save').addEventListener('click', function () {
+          var err = addReward(body.querySelector('#r-name').value,
+                              body.querySelector('#r-cost').value,
+                              body.querySelector('#r-pillar').value);
+          AM.ui.drawer.error(err);
+          if (!err) { AM.ui.drawer.close(); render(); }
+        });
+      }
+    });
   }
 
   function init() {
-    document.getElementById('rw-add').addEventListener('click', function () {
-      var err = addReward(
-        document.getElementById('rw-name').value,
-        document.getElementById('rw-cost').value,
-        document.getElementById('rw-pillar').value
-      );
-      var e = document.getElementById('rw-err');
-      e.hidden = !err; e.textContent = err || '';
-      if (!err) { document.getElementById('rw-name').value = ''; render(); }
-    });
+    document.getElementById('new-reward').addEventListener('click', openNewReward);
 
-    document.getElementById('reward-list').addEventListener('click', function (ev) {
+    document.getElementById('rw-grid').addEventListener('click', function (ev) {
       var b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.act === 'redeem') {
         var err = redeem(b.dataset.id);
-        if (err) AM.app.toast('info', 'LOCKED', err);
+        if (err) AM.ui.toast('info', 'Locked', err);
+        render(); AM.app.refresh();
       }
-      if (b.dataset.act === 'rw-del') removeReward(b.dataset.id);
-      render(); AM.app.refresh();
+      if (b.dataset.act === 'del') {
+        var r = S.state.rewards.filter(function (x) { return x.id === b.dataset.id; })[0];
+        AM.ui.confirm('Remove this reward?', r ? '"' + r.name + '" disappears from the store.' : '', 'Remove')
+          .then(function (yes) { if (yes) { removeReward(b.dataset.id); render(); } });
+      }
     });
   }
 

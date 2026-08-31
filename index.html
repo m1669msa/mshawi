@@ -3,254 +3,226 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#f5f6f8">
 <title>Al-Moaleg</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#9889;</text></svg>">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<header class="topbar">
-  <div class="brand">
-    <span class="brand-mark">AL-MOALEG</span>
-    <span class="brand-ar">المعالج</span>
-  </div>
-  <div class="topbar-right">
-    <span id="clock" class="clock">--:--</span>
-    <button class="icon-btn" id="nav-settings" title="Settings" aria-label="Settings">&#9881;</button>
-  </div>
-</header>
+<div class="app">
 
-<nav class="tabs" role="tablist">
-  <button class="tab is-active" data-tab="home" role="tab">Home</button>
-  <button class="tab" data-tab="anger" role="tab">Anger</button>
-  <button class="tab" data-tab="schedule" role="tab">Schedule</button>
-  <button class="tab" data-tab="goals" role="tab">Goals</button>
-  <button class="tab" data-tab="rewards" role="tab">Rewards</button>
-</nav>
-
-<main id="main">
-
-  <!-- ================= HOME ================= -->
-  <section class="view is-active" id="view-home">
-    <div class="pillar-grid" id="pillar-cards"></div>
-
-    <div class="card" id="home-now-card">
-      <h2 class="card-title">Right now</h2>
-      <div id="home-now"></div>
+  <!-- ============ LEFT RAIL / BOTTOM BAR ============ -->
+  <aside class="rail">
+    <div class="rail-brand">
+      <span class="rail-mark">AL&#8209;MOALEG</span>
+      <span class="rail-ar">المعالج</span>
     </div>
-
-    <div class="card" id="home-cooldown-card" hidden>
-      <h2 class="card-title">Cooldown active</h2>
-      <div id="home-cooldown" class="cooldown"></div>
+    <nav class="rail-nav" id="rail-nav">
+      <button class="rail-item is-active" data-tab="now">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>
+        <span>Now</span></button>
+      <button class="rail-item" data-tab="anger">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3 3.4 5.5 6 5.5 9.3a5.5 5.5 0 0 1-11 0C6.5 9.5 9 6.9 12 3.5Z"/><path d="M12 18a2.6 2.6 0 0 0 2.6-2.6c0-1.6-2.6-3.9-2.6-3.9s-2.6 2.3-2.6 3.9A2.6 2.6 0 0 0 12 18Z"/></svg>
+        <span>Anger</span></button>
+      <button class="rail-item" data-tab="schedule">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9 4.5v-2M15 4.5v-2M8 13h8M8 17h5"/></svg>
+        <span>Day</span></button>
+      <button class="rail-item" data-tab="goals">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>
+        <span>Goals</span></button>
+      <button class="rail-item" data-tab="rewards">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="1.5"/><path d="M2.5 9h19M12 9v11.5"/><path d="M12 9S9.7 3.5 7.4 4.6C5.6 5.4 6.4 9 8.9 9M12 9s2.3-5.5 4.6-4.4C18.4 5.4 17.6 9 15.1 9"/></svg>
+        <span>Rewards</span></button>
+    </nav>
+    <div class="rail-foot">
+      <button class="rail-item" id="open-settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1v.3a2 2 0 0 1-4 0v-.2a1.6 1.6 0 0 0-2.8-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7h-.3a2 2 0 0 1 0-4h.2a1.6 1.6 0 0 0 1.1-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3 1.6 1.6 0 0 0 1-1.4v-.3a2 2 0 0 1 4 0v.2a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.3a2 2 0 0 1 0 4h-.2a1.6 1.6 0 0 0-1.4 1Z"/></svg>
+        <span>Settings</span></button>
     </div>
+  </aside>
 
-    <div class="card">
-      <h2 class="card-title">Due today</h2>
-      <div id="home-due"></div>
-    </div>
+  <!-- ============ STAGE ============ -->
+  <main class="stage">
+    <header class="topline">
+      <div class="topline-left">
+        <h1 id="stage-title">Now</h1>
+        <span class="topline-date" id="stage-date"></span>
+      </div>
+      <div class="topline-right">
+        <span class="clock" id="clock">--:--:--</span>
+        <button class="sos-btn" id="sos-btn">
+          <span class="sos-dot"></span>STOP ANGER
+        </button>
+      </div>
+    </header>
 
-    <div class="card">
-      <h2 class="card-title">Streaks &middot; last 30 days</h2>
-      <div id="home-streaks"></div>
-    </div>
-
-    <div class="card">
-      <h2 class="card-title">Activity</h2>
-      <div id="home-feed" class="feed"></div>
-    </div>
-  </section>
-
-  <!-- ================= ANGER ================= -->
-  <section class="view" id="view-anger">
-    <div class="card accent-calm">
-      <h2 class="card-title">Anger control</h2>
-      <p class="muted">This is a procedure, not advice. It locks the screen for 90 seconds, paces your
-      breathing, forces your attention outward, and only then lets you think.</p>
-      <button class="btn btn-danger btn-block" id="start-sos">START THE PROCEDURE</button>
-    </div>
-
-    <div class="card">
-      <h2 class="card-title">Does it work for you?</h2>
-      <div id="anger-stats" class="statgrid"></div>
-    </div>
-
-    <div class="card">
-      <h2 class="card-title">Your triggers</h2>
-      <div id="anger-triggers"></div>
-    </div>
-
-    <div class="card">
-      <h2 class="card-title">Your danger hours</h2>
-      <p class="muted small">When your episodes actually happen. Guard these hours in your schedule.</p>
-      <div id="anger-hours" class="hours"></div>
-    </div>
-
-    <div class="card">
-      <h2 class="card-title">Session log</h2>
-      <div id="anger-log"></div>
-    </div>
-  </section>
-
-  <!-- ================= SCHEDULE ================= -->
-  <section class="view" id="view-schedule">
-    <div class="card accent-time">
-      <div class="row-between">
-        <h2 class="card-title" id="sched-date">Today</h2>
-        <div class="rowgap">
-          <button class="btn btn-ghost btn-sm" id="sched-prev">&#8592;</button>
-          <button class="btn btn-ghost btn-sm" id="sched-today">Today</button>
-          <button class="btn btn-ghost btn-sm" id="sched-next">&#8594;</button>
+    <!-- ---------- NOW ---------- -->
+    <section class="view is-active" id="view-now">
+      <div class="cols cols-now">
+        <div class="col">
+        <div class="area-hero" id="now-hero"></div>
+        <section class="panel area-agenda">
+          <div class="ph-row"><h2 class="ph">Rest of today</h2>
+            <button class="lnk" data-goto="schedule">Full day</button></div>
+          <div id="now-agenda"></div>
+        </section>
+        <section class="panel area-streaks">
+          <h2 class="ph">Streaks &middot; 30 days</h2>
+          <div id="now-streaks"></div>
+        </section>
+        </div>
+        <div class="col">
+        <section class="panel area-pillars">
+          <h2 class="ph">Progress</h2>
+          <div id="now-pillars"></div>
+        </section>
+        <section class="panel area-due">
+          <div class="ph-row"><h2 class="ph">Due today</h2>
+            <button class="lnk" data-goto="goals">Goals</button></div>
+          <div id="now-due"></div>
+        </section>
+        <section class="panel area-feed">
+          <h2 class="ph">Record</h2>
+          <div id="now-feed" class="feed"></div>
+        </section>
         </div>
       </div>
-      <div id="sched-summary" class="summary"></div>
-      <div class="rowgap wrap" id="sched-actions"></div>
-    </div>
+    </section>
 
-    <div class="card" id="sched-add-card">
-      <h2 class="card-title">Add a block</h2>
-      <div class="form-grid">
-        <label>Title<input type="text" id="blk-title" placeholder="Deep work: report" maxlength="80"></label>
-        <label>Start<input type="time" id="blk-start" value="09:00"></label>
-        <label>End<input type="time" id="blk-end" value="10:00"></label>
-        <label>Category
-          <select id="blk-cat">
-            <option value="deep">Deep work</option>
-            <option value="admin">Admin</option>
-            <option value="health">Health</option>
-            <option value="social">Social</option>
-            <option value="rest">Rest</option>
-            <option value="trash">Low value (trash)</option>
-          </select>
-        </label>
-        <label class="check"><input type="checkbox" id="blk-strict" checked> Strict (punishes a miss)</label>
+    <!-- ---------- ANGER ---------- -->
+    <section class="view" id="view-anger">
+      <div class="cols cols-anger">
+        <div class="col">
+        <section class="panel panel-cta area-cta">
+          <h2 class="cta-title">Anger, interrupted</h2>
+          <p class="cta-body">Ninety seconds locked, a breathing pace to follow, and five senses to
+            name out loud. No advice until it has passed.</p>
+          <button class="btn btn-alarm btn-lg" id="start-sos">Start the procedure</button>
+          <p class="cta-note">Double&#8209;tap <kbd>Esc</kbd> to open this from anywhere.</p>
+        </section>
+        <section class="panel area-hours">
+          <div class="ph-row"><h2 class="ph">Danger hours</h2>
+            <span class="ph-note">Defend these in your day</span></div>
+          <div id="anger-hours"></div>
+        </section>
+        <section class="panel area-alog">
+          <h2 class="ph">Sessions</h2>
+          <div id="anger-log"></div>
+        </section>
+        </div>
+        <div class="col">
+        <section class="panel area-astats">
+          <h2 class="ph">Does it work for you</h2>
+          <div id="anger-stats" class="tiles"></div>
+        </section>
+        <section class="panel area-trig">
+          <h2 class="ph">What sets it off</h2>
+          <div id="anger-triggers"></div>
+        </section>
+        </div>
       </div>
-      <button class="btn btn-primary" id="blk-add">Add block</button>
-      <p class="err" id="blk-err" hidden></p>
-    </div>
+    </section>
 
-    <div class="card">
-      <h2 class="card-title">Blocks</h2>
-      <div id="sched-list"></div>
-    </div>
+    <!-- ---------- SCHEDULE ---------- -->
+    <section class="view" id="view-schedule">
+      <div class="viewbar">
+        <div class="daynav">
+          <button class="ibtn" id="day-prev" aria-label="Previous day">&#8249;</button>
+          <button class="ibtn ibtn-wide" id="day-today">Today</button>
+          <button class="ibtn" id="day-next" aria-label="Next day">&#8250;</button>
+          <strong class="daynav-label" id="day-label"></strong>
+          <span id="day-badge"></span>
+        </div>
+        <div class="viewbar-actions" id="day-actions"></div>
+      </div>
+      <div class="grid-day">
+        <section class="panel panel-flush area-timeline">
+          <div class="timeline-scroll" id="timeline-scroll">
+            <div class="timeline" id="timeline"></div>
+          </div>
+        </section>
+        <div class="area-dayside">
+          <section class="panel">
+            <h2 class="ph">Day audit</h2>
+            <div id="day-stats"></div>
+          </section>
+          <section class="panel">
+            <div class="ph-row"><h2 class="ph">Templates</h2>
+              <button class="lnk" id="tpl-save">Save this day</button></div>
+            <div id="tpl-list"></div>
+          </section>
+        </div>
+      </div>
+    </section>
 
-    <div class="card">
-      <h2 class="card-title">Templates</h2>
-      <p class="muted small">Save a day you are happy with, then stamp it onto any other day.</p>
-      <div class="rowgap wrap">
-        <input type="text" id="tpl-name" placeholder="Template name" maxlength="40">
-        <button class="btn btn-ghost btn-sm" id="tpl-save">Save this day</button>
+    <!-- ---------- GOALS ---------- -->
+    <section class="view" id="view-goals">
+      <div class="viewbar">
+        <div class="seg" id="goal-filter">
+          <button class="seg-b is-on" data-f="active">Active</button>
+          <button class="seg-b" data-f="archive">Archive</button>
+        </div>
+        <div class="viewbar-actions">
+          <button class="btn btn-ink" id="new-goal">New goal</button>
+        </div>
       </div>
-      <div id="tpl-list"></div>
-    </div>
-  </section>
+      <div class="grid-goals">
+        <section class="panel panel-flush area-glist">
+          <div id="goal-list"></div>
+        </section>
+        <section class="panel area-gdetail" id="goal-detail"></section>
+      </div>
+    </section>
 
-  <!-- ================= GOALS ================= -->
-  <section class="view" id="view-goals">
-    <div class="card accent-discipline">
-      <h2 class="card-title">New goal</h2>
-      <div class="form-grid">
-        <label class="wide">Goal<input type="text" id="goal-title" placeholder="Ship the app" maxlength="90"></label>
-        <label class="wide">Why does this matter? (required &mdash; you will be shown this every time you miss)
-          <textarea id="goal-why" rows="2" maxlength="240"></textarea></label>
-        <label>Deadline<input type="date" id="goal-deadline"></label>
+    <!-- ---------- REWARDS ---------- -->
+    <section class="view" id="view-rewards">
+      <div class="viewbar">
+        <div id="rw-banks" class="banks"></div>
+        <div class="viewbar-actions">
+          <button class="btn btn-ink" id="new-reward">New reward</button>
+        </div>
       </div>
-      <button class="btn btn-primary" id="goal-add">Create goal</button>
-      <p class="err" id="goal-err" hidden></p>
-    </div>
-    <div id="goal-list"></div>
-    <div class="card" id="goal-archive-card" hidden>
-      <h2 class="card-title">Archive</h2>
-      <div id="goal-archive"></div>
-    </div>
-  </section>
+      <div class="grid-rewards">
+        <section class="panel panel-flush area-rgrid">
+          <div id="rw-grid" class="rgrid"></div>
+        </section>
+        <section class="panel area-rhist">
+          <h2 class="ph">Redeemed</h2>
+          <div id="rw-history"></div>
+        </section>
+      </div>
+    </section>
 
-  <!-- ================= REWARDS ================= -->
-  <section class="view" id="view-rewards">
-    <div class="card">
-      <h2 class="card-title">Your banks</h2>
-      <p class="muted small">Spending a bank never lowers your level. Missing a commitment lowers both.</p>
-      <div id="reward-banks" class="statgrid"></div>
-    </div>
-    <div class="card">
-      <h2 class="card-title">Add a reward</h2>
-      <p class="muted small">Only you know what you actually want. Make it something real.</p>
-      <div class="form-grid">
-        <label class="wide">Reward<input type="text" id="rw-name" placeholder="2 hours of games, guilt-free" maxlength="70"></label>
-        <label>Cost<input type="number" id="rw-cost" value="100" min="10" max="9999" step="10"></label>
-        <label>Paid from
-          <select id="rw-pillar">
-            <option value="any">Any bank</option>
-            <option value="calm">Calm</option>
-            <option value="time">Time</option>
-            <option value="discipline">Discipline</option>
-          </select>
-        </label>
-      </div>
-      <button class="btn btn-primary" id="rw-add">Add reward</button>
-      <p class="err" id="rw-err" hidden></p>
-    </div>
-    <div class="card">
-      <h2 class="card-title">Reward store</h2>
-      <div id="reward-list"></div>
-    </div>
-    <div class="card">
-      <h2 class="card-title">Redemption history</h2>
-      <div id="reward-history"></div>
-    </div>
-  </section>
+  </main>
+</div>
 
-  <!-- ================= SETTINGS ================= -->
-  <section class="view" id="view-settings">
-    <div class="card">
-      <h2 class="card-title">Settings</h2>
-      <div class="setting">
-        <div><strong>Roast tier</strong><p class="muted small">How hard the app hits you when you miss.</p></div>
-        <select id="set-tier">
-          <option value="coach">Coach &mdash; firm</option>
-          <option value="harsh">Harsh &mdash; blunt</option>
-          <option value="savage">Savage &mdash; no mercy</option>
-        </select>
-      </div>
-      <div class="setting">
-        <div><strong>Strict mode</strong><p class="muted small">Locks the day, refuses late completions, auto-misses blocks.</p></div>
-        <label class="switch"><input type="checkbox" id="set-strict"><span></span></label>
-      </div>
-      <div class="setting">
-        <div><strong>Grace period</strong><p class="muted small">Minutes after a block ends before it counts as missed.</p></div>
-        <input type="number" id="set-grace" min="0" max="60" step="1" class="narrow">
-      </div>
-      <div class="setting">
-        <div><strong>Sound</strong><p class="muted small">Breathing pacer and block transitions.</p></div>
-        <label class="switch"><input type="checkbox" id="set-sound"><span></span></label>
-      </div>
-      <div class="setting">
-        <div><strong>Desktop notifications</strong><p class="muted small">Alerts you when a block starts or ends.</p></div>
-        <label class="switch"><input type="checkbox" id="set-notif"><span></span></label>
-      </div>
+<!-- ============ DRAWER ============ -->
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer-scrim" id="drawer-scrim"></div>
+  <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <header class="drawer-head">
+      <h2 id="drawer-title">Panel</h2>
+      <button class="ibtn" id="drawer-close" aria-label="Close">&#215;</button>
+    </header>
+    <div class="drawer-body" id="drawer-body"></div>
+  </div>
+</div>
+
+<!-- ============ CONFIRM ============ -->
+<div class="modal" id="confirm" hidden>
+  <div class="modal-scrim" id="confirm-scrim"></div>
+  <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-body"></p>
+    <div class="modal-actions">
+      <button class="btn btn-quiet" id="confirm-no">Cancel</button>
+      <button class="btn btn-alarm" id="confirm-yes">Confirm</button>
     </div>
-    <div class="card">
-      <h2 class="card-title">Data</h2>
-      <p class="muted small">Everything lives in this browser only. Export regularly &mdash; clearing your browser data
-        deletes your history.</p>
-      <div class="rowgap wrap">
-        <button class="btn btn-ghost btn-sm" id="data-export">Export JSON</button>
-        <button class="btn btn-ghost btn-sm" id="data-copy">Copy JSON</button>
-        <button class="btn btn-ghost btn-sm" id="data-import">Import JSON</button>
-        <button class="btn btn-danger btn-sm" id="data-reset">Reset everything</button>
-      </div>
-      <input type="file" id="data-file" accept="application/json,.json" hidden>
-    </div>
-  </section>
+  </div>
+</div>
 
-</main>
-
-<button class="sos-fab" id="sos-fab" title="Stop the anger (double-tap Esc)">
-  <span class="sos-fab-top">STOP</span>
-  <span class="sos-fab-bot">ANGER</span>
-</button>
-
-<!-- ================= SOS OVERLAY ================= -->
+<!-- ============ SOS OVERLAY ============ -->
 <div class="sos" id="sos" hidden aria-modal="true" role="dialog">
   <div class="sos-inner" id="sos-inner"></div>
 </div>
@@ -258,6 +230,7 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script src="js/store.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/xp.js"></script>
 <script src="js/roast.js"></script>
 <script src="js/anger.js"></script>
