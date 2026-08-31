@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Al-Moaleg tests</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body{padding:20px;max-width:820px;margin:0 auto}
+  .t{padding:7px 10px;border-left:3px solid var(--good);background:var(--card);margin-bottom:4px;
+     border-radius:0 8px 8px 0;font-size:13.5px;font-family:var(--mono)}
+  .t.fail{border-left-color:var(--bad);background:rgba(244,63,94,.1)}
+  .t .why{color:var(--fg3);font-size:12px}
+  #head{font-size:26px;font-weight:800;margin:14px 0 18px}
+  .grp{font-size:11px;letter-spacing:.14em;color:var(--fg3);font-weight:800;margin:20px 0 8px}
+</style>
+</head>
+<body>
+<h1 style="font-size:18px">Al-Moaleg — logic tests</h1>
+<p class="muted small">Pure-logic assertions. Storage is stubbed out, so running this never touches your real data.</p>
+<div id="head">running…</div>
+<div id="out"></div>
+
+<script src="js/store.js"></script>
+<script src="js/xp.js"></script>
+<script src="js/roast.js"></script>
+<script src="js/anger.js"></script>
+<script src="js/schedule.js"></script>
+<script src="js/goals.js"></script>
+<script src="js/rewards.js"></script>
+<script>
+(function () {
+  var AM = window.AM, S = AM.store;
+
+  // Isolate completely: never write to localStorage, never touch the UI.
+  S.save = function () {};
+  AM.app = { toast: function () {}, beep: function () {}, notify: function () {}, refresh: function () {} };
+
+  var pass = 0, fail = 0, out = document.getElementById('out');
+
+  function group(name) {
+    out.insertAdjacentHTML('beforeend', '<div class="grp">' + name + '</div>');
+  }
+  function ok(cond, name, why) {
+    if (cond) pass++; else fail++;
+    out.insertAdjacentHTML('beforeend',
+      '<div class="t' + (cond ? '' : ' fail') + '">' + (cond ? '✓ ' : '✗ ') + name +
+      (cond || !why ? '' : '<div class="why">' + why + '</div>') + '</div>');
+  }
+  function eq(a, b, name) { ok(a === b, name, 'got ' + JSON.stringify(a) + ', expected ' + JSON.stringify(b)); }
+  function fresh() { S.reset(); }
+
+  var T = S.today();
+  var YEST = S.shiftKey(T, -1);
+
+  /* ---------------- levels ---------------- */
+  group('XP CURVE AND RANKS');
+  fresh();
+  eq(AM.xp.levelFor(0), 1, 'zero xp is level 1');
+  eq(AM.xp.levelFor(49), 1, '49 xp is still level 1');
+  eq(AM.xp.levelFor(50), 2, '50 xp reaches level 2');
+  eq(AM.xp.levelFor(200), 3, '200 xp reaches level 3');
+  eq(AM.xp.xpForLevel(AM.xp.levelFor(200)), 200, 'xpForLevel inverts levelFor at a boundary');
+  ok(AM.xp.levelProgress(50) === 0, 'progress resets to 0 at a level boundary');
+  ok(AM.xp.levelProgress(125) > 0.4 && AM.xp.levelProgress(125) < 0.6, 'progress is mid-level halfway up');
+  eq(AM.xp.rankFor('calm', 1), 'Reactive', 'first calm rank');
+  eq(AM.xp.rankFor('time', 99), 'Ruthless', 'rank clamps at the top');
+  eq(AM.xp.levelFor(-500), 1, 'negative xp cannot drop below level 1');
+
+  /* ---------------- awards and penalties ---------------- */
+  group('AWARDS, PENALTIES, STREAKS');
+  fresh();
+  AM.xp.award('blockDone');
+  eq(S.state.pillars.time.xp, 10, 'a finished block pays 10 TIME');
+  eq(S.state.pillars.time.bank, 10, 'the bank moves with the score');
+  AM.xp.award('taskDone', 5);
+  eq(S.state.pillars.discipline.xp, 100, 'a heavy task pays 20 x weight 5');
+
+  fresh();
+  AM.xp.bumpStreak('time'); AM.xp.bumpStreak('time'); AM.xp.bumpStreak('time');
+  eq(S.state.pillars.time.streak, 3, 'streak counts up');
+  eq(S.state.pillars.time.bestStreak, 3, 'best streak tracks the peak');
+  AM.xp.grant('time', 100, 'seed');
+  var res = AM.xp.penalize('blockMissed');
+  eq(res.xp, -15, 'a missed block costs 15');
+  eq(res.brokeStreak, 3, 'the penalty reports the streak it broke');
+  eq(S.state.pillars.time.streak, 0, 'the streak actually resets');
+  eq(S.state.pillars.time.bestStreak, 3, 'the best streak survives the reset');
+  eq(S.state.pillars.time.xp, 85, 'xp is debited by the penalty');
+
+  fresh();
+  AM.xp.penalize('goalBlown');
+  eq(S.state.pillars.discipline.xp, 0, 'a bank cannot go negative');
+
+  /* ---------------- banks and spending ---------------- */
+  group('BANKS AND SPENDING');
+  fresh();
+  AM.xp.grant('calm', 100, 'seed'); AM.xp.grant('time', 60, 'seed');
+  eq(AM.xp.totalBank(), 160, 'total bank sums the pillars');
+  ok(AM.xp.spend('calm', 40), 'spending from a funded pillar succeeds');
+  eq(S.state.pillars.calm.bank, 60, 'the bank drops by the cost');
+  eq(S.state.pillars.calm.xp, 100, 'spending never lowers the score, so levels are safe');
+  ok(!AM.xp.spend('time', 500), 'spending more than the bank is refused');
+  eq(S.state.pillars.time.bank, 60, 'a refused purchase changes nothing');
+  ok(AM.xp.spend('any', 100), 'an "any bank" purchase can span pillars');
+  eq(AM.xp.totalBank(), 20, 'the total drops by exactly the cost');
+
+  /* ---------------- daily cap ---------------- */
+  group('DAILY CAP');
+  fresh();
+  eq(S.counts().calmSessions, 0, 'the day starts at zero paid sessions');
+  S.counts().calmSessions = 3;
+  ok(!(S.counts().calmSessions < AM.xp.CAPS.calmSessionsPerDay), 'a fourth session is unpaid');
+  S.state.dailyCounts.day = YEST;
+  eq(S.counts().calmSessions, 0, 'the counter resets on a new day');
+
+  /* ---------------- block validation ---------------- */
+  group('BLOCK VALIDATION');
+  var blocks = [{ id: 'a', start: '09:00', end: '10:00' }, { id: 'b', start: '11:00', end: '12:00' }];
+  ok(AM.schedule.overlaps(blocks, '09:30', '10:30'), 'a straddling block overlaps');
+  ok(AM.schedule.overlaps(blocks, '08:00', '09:30'), 'an early straddle overlaps');
+  ok(AM.schedule.overlaps(blocks, '09:10', '09:20'), 'a fully contained block overlaps');
+  ok(!AM.schedule.overlaps(blocks, '10:00', '11:00'), 'touching edges do not overlap');
+  ok(!AM.schedule.overlaps(blocks, '13:00', '14:00'), 'a clear slot does not overlap');
+  ok(!AM.schedule.overlaps(blocks, '09:00', '10:00', 'a'), 'a block never overlaps itself');
+  ok(AM.schedule.validate(blocks, '', '13:00', '14:00'), 'an unnamed block is refused');
+  ok(AM.schedule.validate(blocks, 'x', '14:00', '13:00'), 'an end before the start is refused');
+  ok(AM.schedule.validate(blocks, 'x', '13:00', '13:02'), 'a two-minute block is refused');
+  ok(AM.schedule.validate(blocks, 'x', '09:30', '10:30'), 'an overlapping block is refused');
+  eq(AM.schedule.validate(blocks, 'x', '13:00', '14:00'), null, 'a clean block is accepted');
+
+  /* ---------------- completion window ---------------- */
+  group('COMPLETION WINDOW');
+  var blk = { id: 'x', start: '09:00', end: '10:00', strict: true, done: false };
+  var CE = AM.schedule.completionError;
+  eq(CE(blk, T, 9 * 60 + 30, 10, true), null, 'inside the window it closes');
+  eq(CE(blk, T, 10 * 60 + 5, 10, true), null, 'inside the grace period it closes');
+  ok(CE(blk, T, 8 * 60 + 59, 10, true), 'one minute early is refused');
+  ok(CE(blk, T, 10 * 60 + 11, 10, true), 'one minute past grace is refused');
+  eq(CE(blk, T, 23 * 60, 10, false), null, 'with strict mode off, timing is not enforced');
+  eq(CE({ id: 'y', start: '09:00', end: '10:00', strict: false }, T, 23 * 60, 10, true), null,
+     'a non-strict block ignores its window');
+  ok(CE(blk, YEST, 9 * 60 + 30, 10, true), 'a past day cannot be backfilled');
+  ok(CE(blk, S.shiftKey(T, 1), 9 * 60 + 30, 10, true), 'a future block cannot be pre-closed');
+  ok(CE({ id: 'z', done: true, strict: true, start: '09:00', end: '10:00' }, T, 9 * 60 + 30, 10, true),
+     'a finished block is not closed twice');
+
+  /* ---------------- unplanned time ---------------- */
+  group('UNPLANNED TIME AND DAY STATS');
+  eq(AM.schedule.unplannedMinutes([]), 0, 'an empty day has no measurable gap');
+  eq(AM.schedule.unplannedMinutes([{ start: '09:00', end: '10:00' }]), 0, 'one block has no gap');
+  eq(AM.schedule.unplannedMinutes([
+    { start: '09:00', end: '10:00' }, { start: '11:30', end: '12:00' }
+  ]), 90, 'the gap between two blocks is counted');
+  eq(AM.schedule.unplannedMinutes([
+    { start: '09:00', end: '10:00' }, { start: '10:00', end: '11:00' }
+  ]), 0, 'back-to-back blocks leak nothing');
+
+  var st = AM.schedule.dayStats([
+    { start: '09:00', end: '10:00', strict: true,  done: true,  missed: false, cat: 'deep' },
+    { start: '10:00', end: '11:00', strict: true,  done: false, missed: true,  cat: 'deep' },
+    { start: '11:00', end: '12:00', strict: false, done: false, missed: false, cat: 'trash' }
+  ]);
+  eq(st.rate, 0.5, 'the strict rate ignores non-strict blocks');
+  eq(st.plannedMinutes, 180, 'planned minutes sum every block');
+  eq(st.trashMinutes, 60, 'low-value minutes are tracked separately');
+  eq(st.missed, 1, 'missed blocks are counted');
+
+  /* ---------------- settlement is idempotent ---------------- */
+  group('SETTLEMENT RUNS EXACTLY ONCE');
+  fresh();
+  S.state.days[YEST] = {
+    blocks: [{ id: 'p', title: 'Gym', start: '07:00', end: '08:00', cat: 'health',
+               strict: true, done: false, doneAt: null, missed: false, settled: false }],
+    locked: false, settled: false
+  };
+  AM.xp.grant('time', 200, 'seed');
+  AM.xp.bumpStreak('time');
+  AM.schedule.settleDay(YEST);
+  var afterFirst = S.state.pillars.time.xp;
+  eq(afterFirst, 185, 'the missed block costs 15 once');
+  eq(S.state.pillars.time.streak, 0, 'the missed day resets the TIME streak');
+  AM.schedule.settleDay(YEST);
+  AM.schedule.settleDay(YEST);
+  eq(S.state.pillars.time.xp, afterFirst, 'settling the same day again costs nothing');
+
+  fresh();
+  S.state.days[YEST] = {
+    blocks: [{ id: 'q', title: 'Work', start: '09:00', end: '10:00', cat: 'deep',
+               strict: true, done: true, doneAt: 1, missed: false, settled: true }],
+    locked: false, settled: false
+  };
+  AM.schedule.settleDay(YEST);
+  eq(S.state.pillars.time.xp, 40, 'a fully held day pays the 90% bonus');
+  eq(S.state.marks.time[YEST], true, 'the day is marked as held');
+  eq(S.state.pillars.time.streak, 1, 'holding the day advances the streak');
+
+  fresh();
+  S.state.days[YEST] = { blocks: [], locked: false, settled: false };
+  AM.xp.bumpStreak('time'); AM.xp.bumpStreak('time');
+  AM.schedule.settleDay(YEST);
+  eq(S.state.marks.time[YEST], false, 'a day with no plan is a failed day');
+  eq(S.state.pillars.time.streak, 0, 'an unplanned day breaks the TIME streak');
+  eq(S.state.pillars.time.xp, 0, 'an unplanned day costs no XP, only the streak');
+
+  /* ---------------- goals ---------------- */
+  group('GOALS AND TASK SETTLEMENT');
+  fresh();
+  ok(AM.goals.addGoal('', 'because', S.shiftKey(T, 10)), 'a nameless goal is refused');
+  ok(AM.goals.addGoal('Ship it', 'no', S.shiftKey(T, 10)), 'a goal with no real reason is refused');
+  ok(AM.goals.addGoal('Ship it', 'It decides my next year', ''), 'a goal with no deadline is refused');
+  ok(AM.goals.addGoal('Ship it', 'It decides my next year', S.shiftKey(T, -1)), 'a deadline in the past is refused');
+  eq(AM.goals.addGoal('Ship it', 'It decides my next year', S.shiftKey(T, 10)), null, 'a complete goal is accepted');
+
+  var g = S.state.goals[0];
+  eq(AM.goals.addTask(g.id, 'Write the spec', T, 3), null, 'a task with a date is accepted');
+  ok(AM.goals.addTask(g.id, 'Backdated', S.shiftKey(T, -2), 1), 'a task cannot be dated into the past');
+  eq(AM.goals.dueOn(T).length, 1, 'the task shows up as due today');
+  eq(AM.goals.progress(g), 0, 'nothing done means zero progress');
+  AM.goals.completeTask(g.id, g.tasks[0].id);
+  eq(AM.goals.progress(g), 1, 'finishing the only task completes the goal by weight');
+  eq(S.state.pillars.discipline.xp, 60, 'a "Real" task pays 20 x weight 3');
+  eq(AM.goals.dueOn(T).length, 0, 'a finished task leaves the due list');
+
+  fresh();
+  AM.goals.addGoal('Ship it', 'It decides my next year', S.shiftKey(T, 10));
+  var g2 = S.state.goals[0];
+  g2.tasks.push({ id: 't1', title: 'Missed one', due: YEST, weight: 5,
+                  done: false, doneAt: null, missed: false, settled: false });
+  AM.xp.grant('discipline', 500, 'seed');
+  AM.xp.bumpStreak('discipline');
+  AM.goals.settleDay(YEST);
+  eq(S.state.pillars.discipline.xp, 350, 'a heavy missed task costs 30 x weight 5');
+  eq(S.state.marks.discipline[YEST], false, 'the day is marked failed');
+  eq(S.state.pillars.discipline.streak, 0, 'the DISCIPLINE streak resets');
+  AM.goals.settleDay(YEST);
+  AM.goals.settleDay(YEST);
+  eq(S.state.pillars.discipline.xp, 350, 'settling again does not double-charge');
+  ok(g2.tasks[0].missed, 'the task is flagged missed');
+  ok(AM.goals.completeTask(g2.id, 't1'), 'a missed task cannot be claimed afterwards');
+
+  fresh();
+  AM.goals.addGoal('Ship it', 'It decides my next year', S.shiftKey(T, 10));
+  var g3 = S.state.goals[0];
+  g3.deadline = YEST;
+  AM.xp.grant('discipline', 500, 'seed');
+  eq(AM.goals.settleGoalDeadlines().length, 1, 'a blown deadline is caught');
+  eq(S.state.pillars.discipline.xp, 400, 'a blown goal deadline costs 100');
+  eq(AM.goals.settleGoalDeadlines().length, 0, 'a blown deadline is only charged once');
+
+  /* ---------------- rewards ---------------- */
+  group('REWARD STORE');
+  fresh();
+  ok(AM.rewards.addReward('', 100, 'any'), 'a nameless reward is refused');
+  ok(AM.rewards.addReward('Coffee', 5, 'any'), 'a reward that costs almost nothing is refused');
+  eq(AM.rewards.addReward('An evening off', 200, 'time'), null, 'a real reward is accepted');
+  var rw = S.state.rewards[S.state.rewards.length - 1];
+  ok(!AM.rewards.affordable(rw), 'an unearned reward is locked');
+  ok(AM.rewards.redeem(rw.id), 'redeeming without the XP is refused');
+  AM.xp.grant('time', 250, 'seed');
+  ok(AM.rewards.affordable(rw), 'the reward unlocks once the bank covers it');
+  eq(AM.rewards.redeem(rw.id), null, 'redeeming succeeds when funded');
+  eq(S.state.pillars.time.bank, 50, 'the bank pays the cost');
+  eq(S.state.pillars.time.xp, 250, 'the score is untouched by spending');
+  eq(S.state.redemptions.length, 1, 'the redemption is recorded');
+
+  /* ---------------- roast bank ---------------- */
+  group('ROAST BANK');
+  fresh();
+  AM.xp.PILLARS.forEach(function () {});
+  var seen = [];
+  for (var i = 0; i < 6; i++) seen.push(AM.roast.roast('light'));
+  var repeatWithin5 = seen.slice(0, 5).some(function (l, idx) {
+    return seen.slice(0, 5).indexOf(l) !== idx;
+  });
+  ok(!repeatWithin5, 'no roast repeats inside a window of five');
+  ok(AM.roast.roast('heavy').length > 10, 'the heavy bank returns a line');
+  ['coach', 'harsh', 'savage'].forEach(function (tier) {
+    S.state.settings.roastTier = tier;
+    ok(AM.roast.roast('light').length > 0 && AM.roast.roast('heavy').length > 0, tier + ' tier has both severities');
+  });
+  S.state.settings.roastTier = 'nonsense';
+  ok(AM.roast.roast('light').length > 0, 'an unknown tier falls back instead of crashing');
+
+  /* ---------------- date helpers ---------------- */
+  group('DATE AND TIME HELPERS');
+  eq(S.toMin('09:30'), 570, 'HH:MM converts to minutes');
+  eq(S.toHHMM(570), '09:30', 'minutes convert back to HH:MM');
+  eq(S.toHHMM(S.toMin('23:59')), '23:59', 'the last minute of the day round-trips');
+  eq(S.daysBetween(T, S.shiftKey(T, 7)), 7, 'seven days forward measures seven');
+  eq(S.daysBetween(S.shiftKey(T, -3), T), 3, 'three days back measures three');
+  eq(S.shiftKey('2026-02-28', 1), '2026-03-01', 'month ends roll over correctly');
+  eq(S.shiftKey('2024-02-28', 1), '2024-02-29', 'leap days are respected');
+  eq(S.shiftKey('2025-12-31', 1), '2026-01-01', 'year ends roll over correctly');
+  eq(S.fmtDur(90), '1h 30m', 'durations read naturally');
+  eq(S.fmtDur(45), '45m', 'sub-hour durations drop the hours');
+  eq(S.fmtCountdown(65), '01:05', 'countdowns are zero-padded');
+  eq(S.prettyDay(T), 'Today', 'today is named');
+  eq(S.prettyDay(YEST), 'Yesterday', 'yesterday is named');
+  eq(S.esc('<script>x</' + 'script>'), '&lt;script&gt;x&lt;/script&gt;', 'user text is escaped before it hits the DOM');
+
+  /* ---------------- anger analytics ---------------- */
+  group('ANGER ANALYTICS');
+  fresh();
+  S.state.angerLog = [
+    { ts: new Date().setHours(21, 0, 0, 0), pre: 9, post: 4, trigger: 'Work', completed: true },
+    { ts: new Date().setHours(21, 30, 0, 0), pre: 8, post: 6, trigger: 'Work', completed: true },
+    { ts: new Date().setHours(9, 0, 0, 0), pre: 6, post: null, trigger: 'Traffic', completed: false }
+  ];
+  var a = AM.anger.stats();
+  eq(a.completed, 2, 'completed sessions are counted');
+  eq(a.abandoned, 1, 'abandoned sessions are counted');
+  eq(a.avgDrop, 3.5, 'the average drop is computed over completed sessions only');
+  eq(a.winRate, 0.5, 'a "win" is a drop of three or more');
+  var rank = AM.anger.triggerRanking();
+  eq(rank[0].name, 'Work', 'the most frequent trigger ranks first');
+  eq(rank[0].count, 2, 'trigger frequency is right');
+  eq(AM.anger.hourHistogram()[21], 2, 'episodes land in the right hour bucket');
+
+  /* ---------------- done ---------------- */
+  S.reset();
+  var head = document.getElementById('head');
+  head.textContent = pass + ' passed · ' + fail + ' failed';
+  head.style.color = fail ? 'var(--bad)' : 'var(--good)';
+  document.title = (fail ? '✗ ' : '✓ ') + pass + '/' + (pass + fail) + ' — Al-Moaleg tests';
+})();
+</script>
+</body>
+</html>
