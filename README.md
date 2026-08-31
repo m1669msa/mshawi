@@ -31,6 +31,10 @@ browser data deletes your history, so use **Settings → Export JSON** now and t
 Open `tests.html` to run the logic test suite (127 assertions, no dependencies). It stubs out
 storage, so running it never touches your real data.
 
+`python3 build-single-file.py` bundles everything into `dist/al-moaleg.html` — one
+self-contained file you can host or send to someone. The app ships as separate files so the
+source stays readable and `tests.html` can load the modules on their own.
+
 ---
 
 ## 1. Anger — the procedure
@@ -160,6 +164,7 @@ js/goals.js       goals, weighted tasks, settlement
 js/rewards.js     the user-defined reward store
 js/dashboard.js   the home view
 js/app.js         boot, routing, the one-second heartbeat, rollover, data in/out
+build-single-file.py   bundles it all into dist/al-moaleg.html
 ```
 
 `?fastlock=1` in the URL shortens the 90-second lock to 5 seconds. It is a development flag for

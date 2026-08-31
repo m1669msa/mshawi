@@ -12,7 +12,9 @@
 *{box-sizing:border-box}
 /* An author `display` rule beats the UA sheet's [hidden] rule, so state it explicitly. */
 [hidden]{display:none!important}
-html,body{margin:0;padding:0}
+/* Committed single-theme design: paint the ground explicitly so the page never
+   borrows a host background underneath it. */
+html,body{margin:0;padding:0;background:#0b0d12}
 body{
   background:var(--bg); color:var(--fg); font-family:var(--font);
   font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;

@@ -198,15 +198,61 @@
   }
 
   /* ---------- data in / out ---------- */
+  /* Saving a file works differently depending on where the app is running: opened from
+     disk or served over HTTP an anchor is enough, but a page hosted inside the Artifact
+     viewer cannot start its own download and has to go through the host. Copy JSON is
+     the path that works everywhere, including when a save is declined. */
+  function exportName() { return 'al-moaleg-' + S.today() + '.json'; }
+  function exportJSON() { return JSON.stringify(S.state, null, 2); }
+
+  function anchorDownload(json, name) {
+    var blob = new Blob([json], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  function hostedSave(json, name) {
+    window.claude.use('downloads').then(function (downloads) {
+      if (!downloads) return anchorDownload(json, name);
+      downloads.save({ filename: name, data: json }).then(function () {
+        toast('win', 'EXPORTED', 'Saved. Put it somewhere you will find it again.');
+      }, function (err) {
+        if (err && err.code === 'declined') return;
+        toast('info', 'SAVE UNAVAILABLE', 'This page cannot hand you a file. Use Copy JSON instead.');
+      });
+    }, function () { anchorDownload(json, name); });
+  }
+
+  function copyJSON() {
+    var json = exportJSON();
+    function done() { toast('win', 'COPIED', 'Your whole history is on the clipboard. Paste it into a file and keep it.'); }
+    function manual() {
+      var ta = document.createElement('textarea');
+      ta.value = json;
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      if (ok) done();
+      else toast('info', 'COPY BLOCKED', 'Your browser refused clipboard access. Use Export JSON instead.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(json).then(done, manual);
+    } else manual();
+  }
+
   function bindData() {
     document.getElementById('data-export').addEventListener('click', function () {
-      var blob = new Blob([JSON.stringify(S.state, null, 2)], { type: 'application/json' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'al-moaleg-' + S.today() + '.json';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      var json = exportJSON(), name = exportName();
+      if (window.claude && typeof window.claude.use === 'function') hostedSave(json, name);
+      else anchorDownload(json, name);
     });
+
+    document.getElementById('data-copy').addEventListener('click', copyJSON);
 
     var file = document.getElementById('data-file');
     document.getElementById('data-import').addEventListener('click', function () { file.click(); });
